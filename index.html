@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>빛글 전광판</title>
+<meta name="description" content="휴대폰을 LED 전광판으로. 글꼴·애니메이션·색상을 자유롭게 고르는 광고 없는 전광판 앱">
+<meta name="theme-color" content="#0a0b0f" id="themeColor">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="빛글">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<!-- ===== 아이콘 스프라이트 ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M5 11l7-7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M5 13l7 7 7-7"/></symbol>
+    <symbol id="i-hold" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/></symbol>
+    <symbol id="i-bounce" viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol>
+    <symbol id="i-slide" viewBox="0 0 24 24"><path d="M3 12h11M10 7l5 5-5 5M20 5v14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4.5L19.3 9.2a2.1 2.1 0 0 0 0-3l-1.5-1.5a2.1 2.1 0 0 0-3 0L4 15.5z"/><path d="M13.5 6l4.5 4.5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7l-5 5 5 5zM15 7l5 5-5 5z"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="16" rx="2" transform="rotate(-30 12 11)"/><path d="M19 20.5a8 8 0 0 0 2-5"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.5H9"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6l-8.5 6 8.5 6zM6 6v12"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6l8.5 6L6 18zM18 6v12"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5h6V7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 8"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13.5" height="12" rx="2.5"/><path d="M16 10.5l5.5-3.5v10L16 13.5z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></symbol>
+    <symbol id="i-font" viewBox="0 0 24 24"><path d="M5 20L11 4h2l6 16M8 14h8"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.3-2.4 1.7-2.4H18a3 3 0 0 0 3-3A8.6 8.6 0 0 0 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="18" cy="6" r="1.8"/><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18" cy="12" r="1.8"/><circle cx="6" cy="18" r="1.8"/><circle cx="12" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <main>
+    <!-- ===== 편집(홈) ===== -->
+    <section class="screen active" id="scr-edit" aria-label="편집">
+      <header class="appbar">
+        <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>빛글 <b>전광판</b></span></div>
+        <div class="appbar-actions">
+          <button class="icon-btn" id="btnShare" aria-label="공유 링크 보내기"><svg><use href="#i-share"/></svg></button>
+          <button class="icon-btn" id="btnMore" aria-label="더 보기(저장·내보내기)"><svg><use href="#i-more"/></svg></button>
+        </div>
+      </header>
+
+      <div class="preview-sticky">
+        <div class="preview" id="previewBox" role="button" tabindex="0" aria-label="미리보기. 누르면 일시정지 또는 다시 재생">
+          <canvas id="preview" aria-hidden="true"></canvas>
+          <span class="preview-badge" id="previewBadge"><svg><use href="#i-pause"/></svg>일시정지</span>
+        </div>
+      </div>
+
+      <div class="core">
+        <div class="text-head">
+          <div class="mini-seg" data-seg="mode" role="group" aria-label="표시 모드">
+            <button data-val="text">문구</button>
+            <button data-val="clock"><svg><use href="#i-clock"/></svg>시계</button>
+            <button data-val="countdown">타이머</button>
+          </div>
+          <span class="counter" id="charCount" data-show="mode=text">0/500</span>
+        </div>
+
+        <div data-show="mode=text">
+          <div class="text-wrap">
+            <textarea id="textInput" rows="2" maxlength="500" placeholder="전광판에 띄울 문구를 입력하세요" aria-label="전광판 문구"></textarea>
+          </div>
+          <div class="emoji-row" id="emojiRow" aria-label="이모지 넣기"></div>
+        </div>
+        <div class="inline-opts" data-show="mode=clock">
+          <button class="chip" data-switch="clockSeconds" role="switch">초 표시</button>
+          <button class="chip" data-switch="clock24" role="switch">24시간</button>
+          <button class="chip" data-switch="clockDate" role="switch">날짜 표시</button>
+        </div>
+        <div class="inline-opts countdown-opts" data-show="mode=countdown">
+          <label class="num"><input type="number" inputmode="numeric" min="0" max="999" data-bind="countdownMin" aria-label="분"><span>분</span></label>
+          <label class="num"><input type="number" inputmode="numeric" min="0" max="59" data-bind="countdownSec" aria-label="초"><span>초</span></label>
+          <input type="text" class="end-text" maxlength="40" data-bind="countdownEnd" placeholder="끝났을 때 문구" aria-label="종료 문구">
+        </div>
+
+        <!-- 핵심 버튼 줄 -->
+        <div class="pad" role="group" aria-label="방향과 속도">
+          <button class="pad-btn" data-motion-quick="left" aria-label="왼쪽으로 흐르기"><svg><use href="#i-left"/></svg><span>왼쪽</span></button>
+          <button class="pad-btn" data-motion-quick="right" aria-label="오른쪽으로 흐르기"><svg><use href="#i-right"/></svg><span>오른쪽</span></button>
+          <button class="pad-btn" data-motion-quick="static" aria-label="정지(가운데 고정)"><svg><use href="#i-hold"/></svg><span>정지</span></button>
+          <div class="pad-speed" aria-label="속도">
+            <button data-step="speed" data-delta="-1" aria-label="속도 느리게"><svg><use href="#i-minus"/></svg></button>
+            <div class="speed-val"><b data-out="speed">5</b><span>속도</span></div>
+            <button data-step="speed" data-delta="1" aria-label="속도 빠르게"><svg><use href="#i-plus"/></svg></button>
+          </div>
+        </div>
+
+        <div class="quick-row">
+          <button class="qchip" data-color-sheet="color" aria-label="글자색 바꾸기"><i class="swatch" data-swatch="color"></i><span>글자색</span></button>
+          <button class="qchip" data-switch="blink" role="switch" aria-label="깜빡임 켜고 끄기"><svg><use href="#i-spark"/></svg><span>깜빡임</span><i class="sw"></i></button>
+          <button class="qchip" data-color-sheet="bg" aria-label="배경색 바꾸기"><i class="swatch" data-swatch="bg"></i><span>배경색</span></button>
+        </div>
+
+        <label class="size-row">
+          <span>크기</span>
+          <input type="range" min="20" max="100" step="1" data-bind="size" aria-label="글자 크기">
+          <output data-out="size">80%</output>
+        </label>
+
+        <div class="start-row">
+          <button class="btn-save" id="btnSave" aria-label="보관함에 저장"><svg><use href="#i-save"/></svg></button>
+          <button class="btn-start" id="btnStart" aria-label="전광판 시작"><svg><use href="#i-play"/></svg>시작</button>
+        </div>
+      </div>
+
+      <!-- 고급 설정 -->
+      <div class="adv">
+        <div class="adv-tabs" role="tablist" aria-label="고급 설정">
+          <button role="tab" data-adv="font"><svg><use href="#i-font"/></svg>글꼴</button>
+          <button role="tab" data-adv="anim"><svg><use href="#i-spark"/></svg>애니메이션</button>
+          <button role="tab" data-adv="color"><svg><use href="#i-palette"/></svg>색상·효과</button>
+          <button role="tab" data-adv="led"><svg><use href="#i-dots"/></svg>LED</button>
+        </div>
+
+        <!-- 글꼴 -->
+        <div class="adv-panel" data-panel="font" role="tabpanel">
+          <div class="font-grid" id="fontGrid"></div>
+          <div class="card">
+            <div class="row"><span class="lbl">스타일</span>
+              <div class="chips"><button class="chip" data-switch="bold" role="switch"><b>굵게</b></button><button class="chip" data-switch="italic" role="switch"><i>기울임</i></button></div>
+            </div>
+            <label class="slider"><span>글자 간격</span><input type="range" min="-10" max="80" data-bind="letterSpacing"><output data-out="letterSpacing"></output></label>
+            <label class="slider"><span>줄 간격</span><input type="range" min="70" max="200" data-bind="lineHeight"><output data-out="lineHeight"></output></label>
+            <p class="hint">여러 줄 문구는 입력칸에서 줄을 바꾸면 돼요.</p>
+          </div>
+        </div>
+
+        <!-- 애니메이션 -->
+        <div class="adv-panel" data-panel="anim" role="tabpanel">
+          <div class="card">
+            <h3>움직임</h3>
+            <div class="chips" data-seg="motion">
+              <button class="chip" data-val="left"><svg><use href="#i-left"/></svg>왼쪽</button>
+              <button class="chip" data-val="right"><svg><use href="#i-right"/></svg>오른쪽</button>
+              <button class="chip" data-val="up"><svg><use href="#i-up"/></svg>위로</button>
+              <button class="chip" data-val="down"><svg><use href="#i-down"/></svg>아래로</button>
+              <button class="chip" data-val="static"><svg><use href="#i-hold"/></svg>정지</button>
+              <button class="chip" data-val="bounce"><svg><use href="#i-bounce"/></svg>좌우 왕복</button>
+              <button class="chip" data-val="slide"><svg><use href="#i-slide"/></svg>슬라이드 인</button>
+            </div>
+            <label class="slider"><span>속도</span><input type="range" min="1" max="10" data-bind="speed"><output data-out="speed"></output></label>
+          </div>
+          <div class="card">
+            <h3>글자 효과 <small>움직임과 함께 적용돼요</small></h3>
+            <div class="chips" data-seg="effect">
+              <button class="chip" data-val="none">없음</button>
+              <button class="chip" data-val="wave">물결</button>
+              <button class="chip" data-val="jump">통통 점프</button>
+              <button class="chip" data-val="shake">흔들림</button>
+              <button class="chip" data-val="pulse">펄스·줌</button>
+              <button class="chip" data-val="fade">페이드</button>
+              <button class="chip" data-val="flip">뒤집기</button>
+              <button class="chip" data-val="swing">시소</button>
+              <button class="chip" data-val="flicker">네온 깜빡임</button>
+              <button class="chip" data-val="typewriter">타자기</button>
+            </div>
+            <div data-show="effect!=none">
+              <label class="slider" data-show="effect!=typewriter"><span>강도</span><input type="range" min="0" max="100" data-bind="effectStrength"><output data-out="effectStrength"></output></label>
+              <label class="slider"><span>효과 속도</span><input type="range" min="0" max="100" data-bind="effectSpeed"><output data-out="effectSpeed"></output></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row"><h3>깜빡임</h3><button class="switch" data-switch="blink" role="switch" aria-label="깜빡임"><i></i></button></div>
+            <label class="slider" data-show="blink"><span>깜빡임 빠르기</span><input type="range" min="0.5" max="6" step="0.5" data-bind="blinkRate"><output data-out="blinkRate"></output></label>
+          </div>
+          <div class="card">
+            <h3>배경 파티클</h3>
+            <div class="chips" data-seg="particles">
+              <button class="chip" data-val="none">없음</button>
+              <button class="chip" data-val="hearts">💗 하트</button>
+              <button class="chip" data-val="stars">⭐ 별</button>
+              <button class="chip" data-val="sparkle">✨ 반짝이</button>
+              <button class="chip" data-val="snow">❄️ 눈</button>
+              <button class="chip" data-val="confetti">🎊 색종이</button>
+            </div>
+            <label class="slider" data-show="particles!=none"><span>양</span><input type="range" min="5" max="100" data-bind="particleAmount"><output data-out="particleAmount"></output></label>
+          </div>
+        </div>
+
+        <!-- 색상·효과 -->
+        <div class="adv-panel" data-panel="color" role="tabpanel">
+          <div class="card">
+            <h3>글자 색</h3>
+            <div class="chips" data-seg="colorMode">
+              <button class="chip" data-val="solid">단색</button>
+              <button class="chip" data-val="gradient">그라데이션</button>
+              <button class="chip" data-val="rainbow">무지개</button>
+              <button class="chip" data-val="flow">색 흐름</button>
+              <button class="chip" data-val="perchar">글자별 색</button>
+              <button class="chip" data-val="cycle">글자별 순환</button>
+            </div>
+            <div data-show="colorMode=solid"><div class="swatches" data-swatches="color"></div></div>
+            <div data-show="colorMode=gradient|perchar|cycle">
+              <div class="row" data-show="colorMode=gradient"><span class="lbl">색 개수</span>
+                <div class="mini-seg" data-seg="gradStops"><button data-val="2">2색</button><button data-val="3">3색</button></div>
+              </div>
+              <div class="color-trio" data-show="colorMode=gradient|perchar|cycle">
+                <button class="color-pick" data-color-sheet="gradA" aria-label="첫째 색"><i class="swatch" data-swatch="gradA"></i>1</button>
+                <button class="color-pick" data-color-sheet="gradB" aria-label="둘째 색"><i class="swatch" data-swatch="gradB"></i>2</button>
+                <button class="color-pick" data-color-sheet="gradC" aria-label="셋째 색" data-show="gradStops=3"><i class="swatch" data-swatch="gradC"></i>3</button>
+              </div>
+              <label class="slider" data-show="colorMode=gradient"><span>방향</span><input type="range" min="0" max="360" step="5" data-bind="gradAngle"><output data-out="gradAngle"></output></label>
+            </div>
+            <div data-show="colorMode=perchar|cycle">
+              <span class="lbl">팔레트</span>
+              <div class="chips" data-seg="palette" id="paletteChips"></div>
+            </div>
+            <label class="slider" data-show="colorMode=flow|cycle"><span>색 변화 속도</span><input type="range" min="0" max="100" data-bind="colorSpeed"><output data-out="colorSpeed"></output></label>
+          </div>
+          <div class="card">
+            <h3>배경</h3>
+            <div class="mini-seg" data-seg="bgMode"><button data-val="solid">단색</button><button data-val="gradient">그라데이션</button></div>
+            <div class="swatches" data-swatches="bg"></div>
+            <div data-show="bgMode=gradient">
+              <div class="row"><span class="lbl">두 번째 색</span><button class="color-pick" data-color-sheet="bg2"><i class="swatch" data-swatch="bg2"></i>선택</button></div>
+              <label class="slider"><span>방향</span><input type="range" min="0" max="360" step="5" data-bind="bgAngle"><output data-out="bgAngle"></output></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row"><h3>외곽선</h3><button class="switch" data-switch="outline" role="switch" aria-label="외곽선"><i></i></button></div>
+            <div data-show="outline">
+              <div class="row"><span class="lbl">외곽선 색</span><button class="color-pick" data-color-sheet="outlineColor"><i class="swatch" data-swatch="outlineColor"></i>선택</button></div>
+              <label class="slider"><span>두께</span><input type="range" min="1" max="30" data-bind="outlineWidth"><output data-out="outlineWidth"></output></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row"><h3>그림자</h3><button class="switch" data-switch="shadow" role="switch" aria-label="그림자"><i></i></button></div>
+            <div data-show="shadow">
+              <div class="row"><span class="lbl">그림자 색</span><button class="color-pick" data-color-sheet="shadowColor"><i class="swatch" data-swatch="shadowColor"></i>선택</button></div>
+              <label class="slider"><span>흐림</span><input type="range" min="0" max="100" data-bind="shadowBlur"><output data-out="shadowBlur"></output></label>
+              <label class="slider"><span>거리</span><input type="range" min="0" max="30" data-bind="shadowOffset"><output data-out="shadowOffset"></output></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- LED 스타일 -->
+        <div class="adv-panel" data-panel="led" role="tabpanel">
+          <div class="card">
+            <h3>점 모양</h3>
+            <div class="mini-seg wide" data-seg="dot">
+              <button data-val="circle">● 원형</button><button data-val="square">■ 사각</button><button data-val="none">없음(부드럽게)</button>
+            </div>
+            <label class="slider"><span>해상도(세로 점)</span><input type="range" min="12" max="96" data-bind="rows"><output data-out="rows"></output></label>
+            <label class="slider" data-show="dot!=none"><span>점 간격</span><input type="range" min="0" max="60" data-bind="gap"><output data-out="gap"></output></label>
+            <label class="slider"><span>빛 번짐</span><input type="range" min="0" max="100" data-bind="glow"><output data-out="glow"></output></label>
+          </div>
+          <div class="card" data-show="dot!=none">
+            <div class="row"><h3>꺼진 점 표시</h3><button class="switch" data-switch="bgDots" role="switch" aria-label="꺼진 점 표시"><i></i></button></div>
+            <label class="slider" data-show="bgDots"><span>꺼진 점 밝기</span><input type="range" min="0" max="40" data-bind="bgDotLevel"><output data-out="bgDotLevel"></output></label>
+            <div class="row"><span class="lbl">선명한 LED <small>켜짐/꺼짐을 또렷하게</small></span><button class="switch" data-switch="crisp" role="switch" aria-label="선명한 LED"><i></i></button></div>
+          </div>
+          <div class="card">
+            <div class="row"><span class="lbl">스캔라인(CRT) <small>옛날 화면 느낌</small></span><button class="switch" data-switch="scanline" role="switch" aria-label="스캔라인"><i></i></button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 템플릿 ===== -->
+    <section class="screen" id="scr-templates" aria-label="템플릿">
+      <header class="appbar"><h1>템플릿</h1></header>
+      <p class="screen-sub">눌러서 편집하거나 ▶로 바로 띄워 보세요.</p>
+      <div class="tpl-grid" id="tplGrid"></div>
+    </section>
+
+    <!-- ===== 보관함 ===== -->
+    <section class="screen" id="scr-library" aria-label="보관함">
+      <header class="appbar"><h1>보관함</h1></header>
+      <div class="seg-tabs" role="tablist">
+        <button role="tab" data-lib="saved">저장됨 <span id="libCount"></span></button>
+        <button role="tab" data-lib="recent">최근 사용</button>
+        <button role="tab" data-lib="playlist">플레이리스트</button>
+      </div>
+      <div class="lib-panel" data-libpanel="saved">
+        <button class="btn-wide" id="btnSaveCurrent"><svg><use href="#i-save"/></svg>지금 편집 중인 문구 저장</button>
+        <ul class="list" id="savedList"></ul>
+      </div>
+      <div class="lib-panel" data-libpanel="recent">
+        <ul class="list" id="recentList"></ul>
+        <button class="btn-text danger" id="btnClearRecent">최근 기록 지우기</button>
+      </div>
+      <div class="lib-panel" data-libpanel="playlist">
+        <div class="card">
+          <div class="row"><span class="lbl">목록 전체 반복</span><button class="switch" id="plLoop" role="switch" aria-label="목록 전체 반복"><i></i></button></div>
+          <p class="hint">각 항목을 몇 초 또는 몇 번 보여줄지 정할 수 있어요.</p>
+        </div>
+        <ul class="list" id="playList"></ul>
+        <div class="btn-pair">
+          <button class="btn-wide" id="btnPlAdd"><svg><use href="#i-plus"/></svg>보관함에서 추가</button>
+          <button class="btn-wide primary" id="btnPlPlay"><svg><use href="#i-play"/></svg>재생</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 설정 ===== -->
+    <section class="screen" id="scr-settings" aria-label="설정">
+      <header class="appbar"><h1>설정</h1></header>
+      <div class="card">
+        <h3>재생 화면</h3>
+        <label class="slider"><span>기본 밝기</span><input type="range" min="10" max="100" step="5" data-pref="brightness"><output data-pref-out="brightness"></output></label>
+        <div class="row"><span class="lbl">화면 켜짐 유지 <small id="wakeNote"></small></span><button class="switch" data-pref-switch="keepAwake" role="switch" aria-label="화면 켜짐 유지"><i></i></button></div>
+        <div class="row"><span class="lbl">가로 화면으로 고정 <small>지원 안 되면 화면을 돌려 보여줘요</small></span><button class="switch" data-pref-switch="lockLandscape" role="switch" aria-label="가로 화면 고정"><i></i></button></div>
+        <div class="row"><span class="lbl">LED 격자 표시 <small>꺼진 점을 어둡게 보여주기(전체 적용)</small></span><button class="switch" data-pref-switch="grid" role="switch" aria-label="LED 격자 표시"><i></i></button></div>
+      </div>
+      <div class="card install-card">
+        <h3>홈 화면에 앱 설치</h3>
+        <p class="hint" id="installStatus">설치하면 아이콘을 눌러 바로 전체 화면으로 쓸 수 있어요.</p>
+        <button class="btn-wide primary" id="btnInstall"><svg><use href="#i-phone"/></svg>홈 화면에 앱 설치</button>
+        <details class="guide"><summary>안드로이드 크롬에서 직접 추가하기</summary>
+          <ol><li>크롬 오른쪽 위 <b>⋮</b> 메뉴를 누르세요.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르세요.</li><li><b>설치</b>(또는 추가)를 누르면 홈 화면에 ‘빛글’ 아이콘이 생겨요.</li></ol>
+        </details>
+        <details class="guide"><summary>아이폰 사파리에서 추가하기</summary>
+          <ol><li>사파리 아래쪽(또는 위쪽)의 <b>공유</b> 버튼(네모에서 화살표가 나오는 모양)을 누르세요.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누르세요.</li><li>오른쪽 위 <b>추가</b>를 누르세요. 아이폰은 사파리에서만 추가할 수 있어요.</li></ol>
+        </details>
+      </div>
+      <div class="card">
+        <h3>데이터</h3>
+        <p class="hint" id="dataInfo"></p>
+        <button class="btn-wide" id="btnResetEditor"><svg><use href="#i-restart"/></svg>편집 설정을 기본값으로</button>
+        <button class="btn-wide danger" id="btnResetAll"><svg><use href="#i-trash"/></svg>모든 데이터 초기화</button>
+      </div>
+      <div class="card about">
+        <h3>정보</h3>
+        <p><b>빛글 전광판</b> <span class="ver">1.0.0</span></p>
+        <p class="hint">광고·구독·로그인 없음. 모든 문구와 폰트는 이 기기에만 저장돼요. 처음 한 번 열고 나면 인터넷 없이도 동작해요. 글꼴은 Google Fonts(오픈 폰트 라이선스)를 사용해요.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="화면 이동">
+    <button data-tab="edit" class="active" aria-label="편집"><svg><use href="#i-edit"/></svg><span>편집</span></button>
+    <button data-tab="templates" aria-label="템플릿"><svg><use href="#i-grid"/></svg><span>템플릿</span></button>
+    <button data-tab="library" aria-label="보관함"><svg><use href="#i-folder"/></svg><span>보관함</span></button>
+    <button data-tab="settings" aria-label="설정"><svg><use href="#i-sliders"/></svg><span>설정</span></button>
+  </nav>
+</div>
+
+<!-- ===== 재생(전광판) ===== -->
+<div id="player" class="player" hidden>
+  <div id="stage" class="stage">
+    <canvas id="board" class="board" aria-label="전광판"></canvas>
+    <div id="dim" class="dim"></div>
+    <div id="hud" class="hud" aria-hidden="true">
+      <div class="hud-top">
+        <span class="hud-title" id="hudTitle"></span>
+        <button class="hud-btn" id="hudClose" aria-label="전광판 닫기"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <p class="hud-note" id="hudNote"></p>
+      <div class="hud-bottom">
+        <div class="hud-group">
+          <button class="hud-btn" id="hudPrev" aria-label="이전 항목"><svg><use href="#i-prev"/></svg></button>
+          <button class="hud-btn big" id="hudPlay" aria-label="일시정지"><svg><use href="#i-pause"/></svg></button>
+          <button class="hud-btn" id="hudNext" aria-label="다음 항목"><svg><use href="#i-next"/></svg></button>
+          <button class="hud-btn" id="hudRestart" aria-label="처음부터"><svg><use href="#i-restart"/></svg></button>
+        </div>
+        <div class="hud-group">
+          <button class="hud-btn" id="hudSlower" aria-label="속도 느리게"><svg><use href="#i-minus"/></svg></button>
+          <span class="hud-speed"><b id="hudSpeed">5</b>속도</span>
+          <button class="hud-btn" id="hudFaster" aria-label="속도 빠르게"><svg><use href="#i-plus"/></svg></button>
+        </div>
+        <label class="hud-group hud-bright"><svg><use href="#i-sun"/></svg><input type="range" id="hudBright" min="10" max="100" step="5" aria-label="밝기"></label>
+        <div class="hud-group">
+          <button class="hud-btn" id="hudMirror" aria-label="거울 모드" aria-pressed="false"><svg><use href="#i-mirror"/></svg></button>
+          <button class="hud-btn" id="hudRotate" aria-label="화면 방향 돌리기"><svg><use href="#i-rotate"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="flash" id="flash" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- ===== 시트(대화상자) ===== -->
+<dialog id="sheet" class="sheet">
+  <form method="dialog" class="sheet-inner" id="sheetForm">
+    <div class="sheet-grip"></div>
+    <h2 id="sheetTitle"></h2>
+    <div id="sheetBody"></div>
+    <div class="sheet-actions" id="sheetActions"></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
+</body>
+</html>
