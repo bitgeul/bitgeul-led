@@ -59,14 +59,19 @@ export function fontStack(family) {
 }
 /* ---------- 글자 굵기(1~9) ----------
  * 굵기 5 = 글꼴 본래 모습(base). 한 단계 = CSS 굵기 100.
- *  1) 글꼴에 실제 굵기가 있으면 그 굵기를 쓴다(5보다 굵게는 목표 이하에서 가장 굵은 것, 얇게는 목표 이상에서 가장 얇은 것).
- *  2) 모자라는 만큼은 렌더러가 메운다: 굵게 = 글자색으로 외곽을 덧그리기(stroke, grow em),
- *     얇게 = 글자 모양을 안쪽으로 깎기(erosion, shrink em, 한쪽 기준). 깎는 양은 글꼴 획 두께의 25%까지만.
+ *  굵게(6~9): 글꼴에 실제 굵기가 있으면 목표 이하에서 가장 굵은 것을 쓰고, 모자라는 만큼은 렌더러가
+ *    글자색으로 외곽을 덧그린다(stroke, grow em).
+ *  얇게(1~4): 화면 방식마다 다르게 만든다(굵기 1 = 그 화면이 보여 줄 수 있는 가장 얇은 글자).
+ *    - 점 모드: 보통 굵기(base)로 그린 뒤 LED 해상도에서 뼈대(획 가운데 1점 선)를 뽑는다(renderer.js thinDots).
+ *      1 = 뼈대만(모든 획이 LED 1점), 2~4 = 뼈대를 조금씩 두껍게 되살린 모양.
+ *    - 부드러운 화면: 가장 얇은 실제 굵기를 쓰고 안쪽으로 깎는다. 1이면 글꼴의 가장 가는 획(가로·세로 중
+ *      얇은 쪽, thinStrokeEm)이 머리카락 두께(HAIR_EM)만 남을 때까지 깎고, 세로획은 가로 방향으로만 더 깎아(hx)
+ *      세로획도 머리카락 쪽으로 맞춘다. 2~4는 그 깎는 양의 75/50/25%. 가는 획 기준이라 획이 통째로 사라지지 않는다.
  * 굵기가 하나뿐인 한글 디스플레이 글꼴·내 폰트는 400만 요청하므로 브라우저 가짜 굵게(synthetic bold)는 생기지 않는다. */
 export const WEIGHT_NAMES = ['아주 얇게', '더 얇게', '얇게', '조금 얇게', '보통', '조금 굵게', '굵게', '더 굵게', '아주 굵게'];
 export const weightName = (lvl) => WEIGHT_NAMES[Math.min(9, Math.max(1, Math.round(lvl || 5))) - 1];
 const STEP_EM = 0.02;            // 한 단계(=CSS 100)만큼 덧그릴 선 굵기(글자 크기 대비). 실제 글꼴의 굵기 차이와 비슷하게 맞춤
-const MAX_SHRINK_OF_STEM = 0.25; // 한쪽에서 깎는 최대량 = 획 두께의 25%(양쪽 합쳐 50%)
+export const HAIR_EM = 0.012;    // 부드러운 화면의 '아주 얇게'에서 남길 획 두께(글자 크기 대비). 렌더러가 화면 1.4px 이상으로 한 번 더 보장
 
 function weightsOf(family) {
   const i = BY_FAMILY.get(family);
@@ -96,11 +101,11 @@ export function weightGrowEm(family, level, italic = false) {
   return res > 0 ? res * STEP_EM * growFactor(stemEm(family, css, italic)) : 0;
 }
 
-/* 글꼴의 세로획 두께(글자 크기 대비) — 깎기 한계를 정하려고 한 번만 잰다(글꼴이 새로 로드되면 다시) */
+/* 글꼴의 세로획 두께(글자 크기 대비) — 굵게 덧그리는 양·점 모드 뼈대의 획 반폭에 쓴다. 한 번만 잰다(글꼴이 새로 로드되면 다시) */
 const stemCache = new Map();
 const planCache = new Map();
 let stemCtx = null;
-export function clearWeightCache() { stemCache.clear(); planCache.clear(); }
+export function clearWeightCache() { stemCache.clear(); planCache.clear(); thinCache.clear(); }
 function stemEm(family, css, italic) {
   const key = family + '|' + css + '|' + italic;
   let v = stemCache.get(key);
@@ -134,24 +139,68 @@ function stemEm(family, css, italic) {
   stemCache.set(key, v);
   return v;
 }
+/* 글꼴의 '가는 획' 두께(글자 크기 대비) — 부드러운 화면에서 얇게 깎을 한계를 정한다.
+ * 낱자 'ㅣ'·'ㅡ'는 실제 글자 속 획보다 굵은 글꼴이 많아서, 보기 글자들을 그려 놓고 가로·세로로 잰
+ * 잉크 구간 길이들의 하위 5%를 쓴다(획을 가로지른 길이가 짧은 쪽에 모이고, 그중 가는 획 쪽). 한 번만 잰다. */
+const thinCache = new Map();
+function thinStrokeEm(family, css, italic) {
+  const key = family + '|' + css + '|' + italic;
+  let v = thinCache.get(key);
+  if (v !== undefined) return v;
+  v = 0.06;
+  try {
+    const PX = 100, info = BY_FAMILY.get(family);
+    const sample = info ? (info.t === '영문' ? 'HERBAND ok' : '빛글전광판한국') : 'HERBAND 빛글한국';
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const font = `${italic ? 'italic ' : ''}${css} ${PX}px ${fontStack(family)}`;
+    c.font = font;
+    const W = Math.ceil(c.measureText(sample).width) + 40, H = Math.ceil(PX * 1.6);
+    c.canvas.width = W; c.canvas.height = H;
+    c.font = font; c.fillStyle = '#fff'; c.textBaseline = 'alphabetic';
+    c.fillText(sample, 20, PX * 1.15);
+    const d = c.getImageData(0, 0, W, H).data, runs = [];
+    for (let y = 0; y < H; y++) { let r = 0; for (let x = 0; x <= W; x++) { if (x < W && d[(y * W + x) * 4 + 3] > 127) r++; else { if (r >= 2) runs.push(r); r = 0; } } }
+    for (let x = 0; x < W; x++) { let r = 0; for (let y = 0; y <= H; y++) { if (y < H && d[(y * W + x) * 4 + 3] > 127) r++; else { if (r >= 2) runs.push(r); r = 0; } } }
+    if (runs.length > 20) { runs.sort((a, b) => a - b); v = Math.max(0.01, runs[Math.floor(runs.length * 0.05)] / PX); }
+  } catch { /* 측정 실패: 기본값 */ }
+  thinCache.set(key, v);
+  return v;
+}
 /**
- * 렌더러용 굵기 계획. {css, grow: 덧그릴 선 굵기(em, 양쪽 합), shrink: 한쪽에서 깎을 양(em)}
+ * 렌더러용 굵기 계획. dot: 점 모드(LED 해상도에서 뼈대 뽑기)인지.
+ * {css: 그릴 실제 굵기, grow: 덧그릴 선 굵기(em, 양쪽 합), shrink: 한쪽에서 깎을 양(em, 글자 간격 보정에도 씀. 점 모드 얇게는 0),
+ *  thin: 0 또는 얇게 단계(1~4), stem: 기준 획 두께(em; 점 모드 = 세로획, 부드러운 화면 = 가장 가는 획)}
  */
-export function weightPlan(s) {
-  const key = s.font + '|' + s.weight + '|' + !!s.italic;
+export function weightPlan(s, dot = false) {
+  const key = s.font + '|' + s.weight + '|' + !!s.italic + '|' + (dot ? 'd' : 's');
   let p = planCache.get(key);
   if (p) return p;
-  const { css, res } = weightCss(s.font, s.weight);
-  let grow = 0, shrink = 0;
-  if (res > 0) grow = res * STEP_EM * growFactor(stemEm(s.font, css, s.italic));
-  else if (res < 0) shrink = Math.min(-res * STEP_EM / 2, MAX_SHRINK_OF_STEM * stemEm(s.font, css, s.italic));
-  p = { css, grow, shrink };
+  const lvl = Math.min(9, Math.max(1, Math.round(Number(s.weight) || 5)));
+  if (lvl >= 5) {
+    const { css, res } = weightCss(s.font, lvl);
+    p = { css, grow: res > 0 ? res * STEP_EM * growFactor(stemEm(s.font, css, s.italic)) : 0, shrink: 0, thin: 0, stem: 0, hx: 0, sv: 0 };
+  } else {
+    if (dot) {
+      // 뼈대는 보통 굵기의 또렷한 모양에서 뽑는다(가는 실제 굵기는 LED 해상도에서 흐려져 끊긴다).
+      // 글자 간격은 보통 굵기 그대로 둔다(좁히면 굵은 원본 글자끼리 붙어서 뼈대가 이어져 버린다)
+      const css = weightCss(s.font, 5).css, stem = stemEm(s.font, css, s.italic);
+      p = { css, grow: 0, shrink: 0, thin: lvl, stem, hx: 0, sv: 0 };
+    } else {
+      const f = (5 - lvl) / 4;    // 깎는 비율: 1 → 1, 2 → 0.75, 3 → 0.5, 4 → 0.25
+      const { css } = weightCss(s.font, lvl);
+      const sv = stemEm(s.font, css, s.italic), stem = Math.min(sv, thinStrokeEm(s.font, css, s.italic));
+      // 잰 값보다 조금 가는 획도 남도록 85%까지만 깎는 기준으로 삼는다.
+      // hx: 세로획은 가는 획(주로 가로획)보다 굵으므로 그 차이만큼 가로 방향으로만 더 깎는다(세로획도 머리카락 쪽으로)
+      p = { css, grow: 0, shrink: f * Math.max(0, stem * 0.85 - HAIR_EM) / 2, thin: lvl, stem: stem * 0.85,
+        hx: f * Math.max(0, sv - stem) * 0.85 / 2, sv: sv * 0.85 };
+    }
+  }
   planCache.set(key, p);
   return p;
 }
 /** 캔버스용 font 문자열. */
-export function fontCss(s, px) {
-  return `${s.italic ? 'italic ' : ''}${weightPlan(s).css} ${px}px ${fontStack(s.font)}`;
+export function fontCss(s, px, css = weightPlan(s).css) {
+  return `${s.italic ? 'italic ' : ''}${css} ${px}px ${fontStack(s.font)}`;
 }
 
 /* ---------- Google Fonts CSS 지연 주입 ---------- */
@@ -185,7 +234,8 @@ function withTimeout(p, ms) { return Promise.race([p, new Promise(r => setTimeou
 
 /** 설정이 쓰는 글꼴(+한글 대체 글꼴)을 실제 글자에 맞춰 내려받는다. */
 export async function loadFontsFor(s, text) {
-  const sample = (text || s.text || '') + '가A0';
+  // 'ㅣlI…'는 굵기 계산용 획 두께 측정 글자(stemEm·thinStrokeEm) — 한글 글꼴은 글자 묶음별로 나눠 받으므로 함께 받아 둔다
+  const sample = (text || s.text || '') + '가A0ㅣlIHERBANDok빛글전광판한국';
   await Promise.all([ensureFontCss(s.font), ensureFontCss('Noto Sans KR')]);
   if (!document.fonts || !document.fonts.load) return;
   const w = weightCss(s.font, s.weight).css;
