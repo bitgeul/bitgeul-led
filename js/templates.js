@@ -1,5 +1,43 @@
 // ===== templates.js — 기본 제공 템플릿(모두 검정 배경) =====
+// 칸 나누기 템플릿: 첫째 칸은 s의 맨 위 필드, 둘째·셋째 칸은 s.zones[]
+import { BUILTIN_SEQS } from './sequence.js';
+const seq = (id) => BUILTIN_SEQS.find(q => q.id === id);
+
 export const TEMPLATES = [
+  {
+    id: 'welcome2', name: '환영 + 이름', tag: '칸 나누기 · 위 고정 / 아래 흐름',
+    s: { layout: 'tb', ratio1: 42, divider: true, dividerColor: '#ffb224', rows: 36, glow: 45,
+      text: 'WELCOME', font: 'Orbitron', bold: true, color: '#ffffff', motion: 'static', size: 88, letterSpacing: 8,
+      zones: [{ text: '김빛글 님 환영합니다 ✈️', font: 'Jua', color: '#ffd400', motion: 'left', speed: 5, size: 86 }] },
+  },
+  {
+    id: 'clockmsg', name: '시계 + 문구', tag: '칸 나누기 · 위 시계 / 아래 문구',
+    s: { layout: 'tb', ratio1: 55, divider: true, dividerColor: '#2a2a2a', rows: 36, glow: 55,
+      mode: 'clock', clockSeconds: true, font: 'Orbitron', bold: true, color: '#00e5ff', motion: 'static', size: 86,
+      zones: [{ text: '오늘도 좋은 하루 보내세요 ☀️', font: 'Gowun Dodum', bold: true, color: '#ffb000', motion: 'left', speed: 4, size: 84 }] },
+  },
+  {
+    id: 'grad3', name: '졸업 축하 3칸', tag: '칸 나누기 · 내 애니메이션',
+    s: { layout: 'tmb', ratio1: 28, ratio2: 26, divider: false, rows: 44, glow: 50,
+      text: '🎓 졸업을 축하해요 🎓', font: 'Do Hyeon', colorMode: 'rainbow', motion: 'static', size: 86,
+      zones: [
+        { text: '홍길동', font: 'Black Han Sans', color: '#ffe600', anim: seq('b-party'), size: 92, particles: 'sparkle', particleAmount: 40 },
+        { text: '앞날을 응원합니다 · 2026', font: 'Jua', color: '#7cf3ff', motion: 'left', speed: 4, size: 84 },
+      ] },
+  },
+  {
+    id: 'shopsplit', name: '가게 메뉴판', tag: '칸 나누기 · 위 + 아래 좌우',
+    s: { layout: 'tlr', ratio1: 50, ratio2: 45, divider: true, dividerColor: '#4a4a4a', rows: 40, glow: 60,
+      text: 'OPEN 영업중', font: 'Black Han Sans', color: '#ff2a4f', motion: 'static', effect: 'flicker', effectStrength: 55, effectSpeed: 35,
+      zones: [
+        { text: '☕ 2,500원', font: 'Do Hyeon', color: '#ffffff', motion: 'static', size: 80 },
+        { text: '오늘의 커피 할인 중!', font: 'Jua', color: '#ffd400', motion: 'left', speed: 4, size: 80 },
+      ] },
+  },
+  {
+    id: 'seqdrop', name: '떨어지고 흩어지기', tag: '내 애니메이션 예시',
+    s: { text: '놀러 오세요!', font: 'Jua', color: '#39ff14', anim: seq('b-drop'), glow: 50, rows: 30 },
+  },
   {
     id: 'concert', name: '콘서트 응원', tag: '하트 · 펄스',
     s: { text: '사랑해💖', font: 'Jua', color: '#ff3d9a', motion: 'left', speed: 4, effect: 'pulse', effectStrength: 60,

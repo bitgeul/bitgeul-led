@@ -1,6 +1,6 @@
 // ===== player.js — 전체 화면 전광판(재생) + 플레이리스트 =====
 import { LedRenderer } from './renderer.js';
-import { loadFontsFor } from './fonts.js';
+import { loadBoardFonts } from './fonts.js';
 import { store } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -98,6 +98,7 @@ function step(d) {
 function onFrame(r) {
   const it = current();
   if (!it || !it.n) return;
+  // 'loop'(횟수): 렌더러의 loops = 모든 칸이 마친 바퀴 수의 최솟값. 내 애니메이션은 시퀀스 한 바퀴 = 1회
   const done = it.mode === 'loop' ? r.loops >= it.n : r.t >= it.n;
   if (done) step(1);
 }
@@ -109,11 +110,13 @@ function setPlaying(p) {
 }
 function setSpeed(d) {
   const it = current();
-  const v = Math.min(10, Math.max(1, it.s.speed + d));
-  it.s = { ...it.s, speed: v };
+  const clamp = (n) => Math.min(10, Math.max(1, n));
+  const v = clamp(it.s.speed + d);
+  // 칸 나누기: 모든 칸의 속도를 같이 올리고 내린다(내 애니메이션은 단계별 속도를 쓴다)
+  it.s = { ...it.s, speed: v, zones: (it.s.zones || []).map(z => ({ ...z, speed: clamp(z.speed + d) })) };
   renderer.setSettings(it.s);
   el.speed.textContent = v;
-  if (items.length === 1 && onSpeed) onSpeed(v);
+  if (items.length === 1 && onSpeed) onSpeed(it.s);
 }
 function setBright(v) {
   el.bright.value = v;
@@ -169,7 +172,7 @@ export function openPlayer(opt) {
   renderer.start();
 
   // 3) 글꼴 준비 후 다시 그리기 (재생은 바로 시작)
-  Promise.all(items.map(i => loadFontsFor(i.s, i.s.text))).then(() => renderer && renderer.invalidate());
+  Promise.all(items.map(i => loadBoardFonts(i.s))).then(() => renderer && renderer.invalidate());
 
   // 4) 가로 고정·화면 켜짐 → 안 되면 안내를 잠깐만 보여준다
   (async () => {
@@ -186,7 +189,7 @@ export function openPlayer(opt) {
     const portrait = window.innerHeight > window.innerWidth;
     if (prefs.lockLandscape && !orientationLocked && portrait) notes.unshift('이 기기는 가로 고정을 지원하지 않아 화면을 돌려서 보여줘요. 휴대폰을 옆으로 눕혀 보세요.');
     el.note.textContent = notes.join(' ');
-    if (notes.length && !hintShownThisSession) { hintShownThisSession = true; flash(notes[0], 2800); }
+    // 재생 화면에는 글자와 배경만 보여야 하므로 안내는 자동으로 띄우지 않고, 화면을 탭했을 때 조작 메뉴 안에만 보여준다.
   })();
 }
 
