@@ -856,8 +856,9 @@ const THIN_SS = 3;       // 뼈대를 뽑을 원본 해상도(LED 1점 = SS×SS 
  *     갈림길 바로 옆의 짧은 잔가지는 — 가로·세로 방향이면 1점 이상 더 뻗을 수 있을 때(ㅂ의 귀),
  *     사선이면(굵은 획 모서리마다 생기는 잔가지) 늘인 끝이 다른 뼈대로 설명되지 않을 만큼 튀어나왔을 때만.
  *  2) 돌기: 돌기 방향과 수직으로 곧게 지나가는 뼈대 점에서 가로·세로로 원래 모양을 따라가 보고,
- *     그 자리 반폭(D)보다 1점(SS px) 이상 더 길고 획 폭 바깥의 그 돌기 영역에 뼈대 가지가 없으면
- *     돌기 끝 폭의 가운데에서 뼈대까지 곧은 한 줄을 긋는다(그 뒤로는 돌기 영역에 뼈대가 있으므로 다시 긋지 않음).
+ *     그 자리 반폭(D)보다 1점(SS px) 이상 더 길거나 — 획이 뭉툭해 반폭이 큰 작은 글씨에서는 돌기 양옆의 원래 높이보다
+ *     1점 이상 더 솟았으면 — 그리고 획 폭 바깥의 그 돌기 영역에 뼈대 가지가 없으면 돌기 끝 폭의 가운데에서
+ *     뼈대까지 곧은 한 줄을 긋는다(뼈대 옆에 닿으면 이어진 것으로 봄. 그 뒤로는 돌기 영역에 뼈대가 있으므로 다시 긋지 않음).
  *     ㄱ의 꺾인 모서리처럼 반폭 안에서 끝나거나, ㅇ의 둥근 획처럼 돌기 영역에 이미 뼈대가 지나가는 곳은 그대로.
  */
 const NB8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
@@ -887,10 +888,20 @@ function extendEnds(M, on, n, W2, H2, O, D, SS, RS) {
     const hw = Math.max(1, Math.round(D[e] / 3));   // 이 자리의 획 반폭
     let len = 0, f = e;
     for (let q = e + d; O[q] && len < 256; q += d) { len++; f = q; }
-    if (len < hw + SS) return false;
     let lo = 0, hi = 0;                              // 돌기 끝의 옆 폭
     while (lo < 64 && O[f - (lo + 1) * u]) lo++;
     while (hi < 64 && O[f + (hi + 1) * u]) hi++;
+    if (len < hw + SS) {
+      // 획이 뭉툭해 반폭이 큰 곳(작은 글씨의 ㅂ 귀처럼 획 위로 조금만 솟은 돌기): 돌기 양옆 바로 바깥의
+      // 원래 모양 높이(더 높은 쪽)보다 1점(SS px) 이상 더 솟았으면 돌기로 본다. 획 끝 모서리는 옆 높이가 같아 걸리지 않는다
+      // 양옆이 모두 모양 밖이면(획의 옆면 전체를 따라 쏜 것) 돌기가 아니다
+      const side = (c) => { let k = 0; for (let q = c + d; O[q] && k < len; q += d) k++; return k; };   // len과 같게 c 다음 칸부터
+      const c1 = e - (lo + 2) * u, c2 = e + (hi + 2) * u;
+      if (!O[c1] && !O[c2]) return false;
+      // 돌기 자체도 반폭 이상 뻗고, 끝 폭이 획 폭 정도일 때만(획 옆면을 길게 따라간 것·작은 턱은 제외)
+      if (len < hw || lo + hi > 2 * hw + 2) return false;
+      if (len < Math.max(side(c1), side(c2)) + SS) return false;
+    }
     // 획 폭 바깥의 돌기 영역(반폭+1 ~ 끝, 옆으로 돌기 폭만큼)에 이미 뼈대가 있으면 그 가지가 돌기를 맡는다
     for (let t = hw + 1; t <= len; t++) {
       const c = e + t * d;
@@ -952,10 +963,16 @@ function extendEnds(M, on, n, W2, H2, O, D, SS, RS) {
       const d = AX[a], u = a < 2 ? 1 : W2;      // u: 돌기 방향에 수직(뼈대를 따라 옆으로)
       // 돌기와 수직으로 곧게 지나가는 뼈대 점에서만(둥근 모서리의 점은 반폭 재기가 맞지 않는다)
       if (!M[e - u] || !M[e + u] || !bump(e, d, u)) continue;
-      // 돌기 끝 폭의 가운데에서 뼈대까지 곧게 잇는다(돌기 한가운데를 지나는 한 줄)
-      let len = 0;
-      for (let q = bumpTip; O[q] && !M[q] && len < ray.length; q -= d) ray[len++] = q;
-      if (!len || !M[ray[len - 1] - d]) continue;          // 뼈대에 닿지 못하면 그만
+      // 돌기 끝 폭의 가운데에서 뼈대까지 곧게 잇는다(돌기 한가운데를 지나는 한 줄).
+      // 뼈대 옆(대각선 포함)에 닿으면 거기서 이어진 것으로 본다 — 돌기 가운데가 뼈대 줄과 1px 어긋나도 붙도록
+      let len = 0, hit = false;
+      for (let q = bumpTip; O[q] && !M[q] && len < ray.length; q -= d) {
+        ray[len++] = q;
+        if (M[q - d]) { hit = true; break; }
+        for (let i = 0; i < 8; i++) if (M[q + nb[i]]) { hit = true; break; }
+        if (hit) break;
+      }
+      if (!hit) continue;                                  // 뼈대에 닿지 못하면 그만
       for (let i = 0; i < len; i++) { M[ray[i]] = 1; on[n++] = ray[i]; }
     }
   }
