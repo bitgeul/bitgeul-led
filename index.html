@@ -162,6 +162,10 @@
             <label class="slider"><span>줄 간격</span><input type="range" min="70" max="200" data-bind="lineHeight"><output data-out="lineHeight"></output></label>
             <p class="hint">여러 줄 문구는 입력칸에서 줄을 바꾸면 돼요.</p>
           </div>
+          <div class="def-foot" role="group" aria-label="이 탭 기본값">
+            <button type="button" data-def-save="font"><svg><use href="#i-check"/></svg>이 탭 설정을 기본값으로</button>
+            <button type="button" data-def-load="font"><svg><use href="#i-restart"/></svg>기본값 불러오기</button>
+          </div>
         </div>
 
         <!-- 애니메이션 -->
@@ -213,6 +217,10 @@
               <button class="chip" data-val="confetti">🎊 색종이</button>
             </div>
             <label class="slider" data-show="particles!=none"><span>양</span><input type="range" min="5" max="100" data-bind="particleAmount"><output data-out="particleAmount"></output></label>
+          </div>
+          <div class="def-foot" role="group" aria-label="이 탭 기본값">
+            <button type="button" data-def-save="anim"><svg><use href="#i-check"/></svg>이 탭 설정을 기본값으로</button>
+            <button type="button" data-def-load="anim"><svg><use href="#i-restart"/></svg>기본값 불러오기</button>
           </div>
         </div>
 
@@ -270,6 +278,10 @@
               <label class="slider"><span>거리</span><input type="range" min="0" max="30" data-bind="shadowOffset"><output data-out="shadowOffset"></output></label>
             </div>
           </div>
+          <div class="def-foot" role="group" aria-label="이 탭 기본값">
+            <button type="button" data-def-save="color"><svg><use href="#i-check"/></svg>이 탭 설정을 기본값으로</button>
+            <button type="button" data-def-load="color"><svg><use href="#i-restart"/></svg>기본값 불러오기</button>
+          </div>
         </div>
 
         <!-- LED 스타일 -->
@@ -290,6 +302,10 @@
           </div>
           <div class="card">
             <div class="row"><span class="lbl">스캔라인(CRT) <small>옛날 화면 느낌</small></span><button class="switch" data-switch="scanline" role="switch" aria-label="스캔라인"><i></i></button></div>
+          </div>
+          <div class="def-foot" role="group" aria-label="이 탭 기본값">
+            <button type="button" data-def-save="led"><svg><use href="#i-check"/></svg>이 탭 설정을 기본값으로</button>
+            <button type="button" data-def-load="led"><svg><use href="#i-restart"/></svg>기본값 불러오기</button>
           </div>
         </div>
       </div>
@@ -335,7 +351,7 @@
     <section class="screen" id="scr-settings" aria-label="설정">
       <header class="appbar"><h1>설정</h1></header>
       <div class="card">
-        <h3>재생 화면</h3>
+        <h3>재생 화면 기본값 <small>전광판을 열 때마다 이 값으로 시작해요(재생 중 바꾼 밝기는 저장되지 않아요)</small></h3>
         <label class="slider"><span>기본 밝기</span><input type="range" min="10" max="100" step="5" data-pref="brightness"><output data-pref-out="brightness"></output></label>
         <div class="row"><span class="lbl">화면 켜짐 유지 <small id="wakeNote"></small></span><button class="switch" data-pref-switch="keepAwake" role="switch" aria-label="화면 켜짐 유지"><i></i></button></div>
         <div class="row"><span class="lbl">가로 화면으로 고정 <small>지원 안 되면 화면을 돌려 보여줘요</small></span><button class="switch" data-pref-switch="lockLandscape" role="switch" aria-label="가로 화면 고정"><i></i></button></div>
@@ -353,6 +369,11 @@
         </details>
       </div>
       <div class="card">
+        <h3>내 기본값 <small>편집 설정 초기화, 처음 시작, 템플릿에 없는 항목에 쓰여요</small></h3>
+        <p class="hint" id="udInfo"></p>
+        <button class="btn-wide" id="btnDefaults"><svg><use href="#i-sliders"/></svg>기본값 관리</button>
+      </div>
+      <div class="card">
         <h3>데이터</h3>
         <p class="hint" id="dataInfo"></p>
         <button class="btn-wide" id="btnResetEditor"><svg><use href="#i-restart"/></svg>편집 설정을 기본값으로</button>
@@ -360,7 +381,7 @@
       </div>
       <div class="card about">
         <h3>정보</h3>
-        <p><b>빛글 전광판</b> <span class="ver">1.0.0</span></p>
+        <p><b>빛글 전광판</b> <span class="ver">1.1.0</span></p>
         <p class="hint">광고·구독·로그인 없음. 모든 문구와 폰트는 이 기기에만 저장돼요. 처음 한 번 열고 나면 인터넷 없이도 동작해요. 글꼴은 Google Fonts(오픈 폰트 라이선스)를 사용해요.</p>
       </div>
     </section>

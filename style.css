@@ -184,6 +184,13 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bord
 .font-cell .del svg { width: 16px; height: 16px; }
 .font-card.add { border-style: dashed; border-color: var(--line-2); align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-weight: 700; font-size: 13px; }
 
+/* 탭별 '내 기본값' 줄 */
+.def-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 2px 0 10px; }
+.def-foot button { min-height: 42px; padding: 4px 8px; border-radius: 12px; border: 1px dashed var(--line-2); color: var(--muted); font-size: 12.5px; font-weight: 700; line-height: 1.2;
+  display: flex; align-items: center; justify-content: center; gap: 5px; text-align: center; transition: background .15s, color .15s; }
+.def-foot button svg { width: 15px; height: 15px; }
+.def-foot button:active { background: var(--surface-2); color: var(--text); }
+
 /* ---------- 템플릿 ---------- */
 .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tpl { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
@@ -282,6 +289,25 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bord
 .check-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
 .check-list label { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--surface-2); border-radius: 12px; font-weight: 600; }
 .check-list input { width: 20px; height: 20px; accent-color: var(--accent); }
+/* 기본값 관리 시트 */
+.dm-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dm-list { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+.dm-group h4 { margin: 0 0 6px 2px; font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: -0.01em; }
+.dm-rows { display: flex; flex-direction: column; gap: 4px; }
+.dm-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; background: var(--surface-2); border-radius: 12px; border: 1px solid transparent; }
+.dm-row.mine { border-color: rgba(255, 178, 36, .35); }
+.dm-row .k { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; min-width: 0; }
+.dm-tag { flex: none; font-size: 10.5px; line-height: 1; padding: 3px 6px; border-radius: 99px; background: var(--surface-3); color: var(--dim); font-weight: 700; }
+.dm-tag.mine { background: var(--accent-soft); color: var(--accent); }
+.dm-row .v { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; color: #d4d7dd; min-width: 0; overflow-wrap: anywhere; }
+.dm-row .v .swatch { width: 14px; height: 14px; }
+.dm-row .now { display: block; margin-top: 1px; font-size: 11.5px; color: var(--dim); overflow-wrap: anywhere; }
+.dm-acts { display: flex; gap: 4px; }
+.dm-acts button { height: 32px; padding: 0 9px; border-radius: 9px; background: var(--surface-3); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.dm-acts button:active { background: var(--line-2); }
+.dm-acts button:disabled { opacity: .35; cursor: default; }
+.dm-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dm-foot .btn-wide { height: 44px; font-size: 13.5px; }
 .rec-canvas { width: 100%; aspect-ratio: var(--board-aspect, 2.16); background: #000; border-radius: 12px; display: block; }
 .progress { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .1s linear; }

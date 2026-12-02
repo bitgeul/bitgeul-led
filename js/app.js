@@ -1,5 +1,6 @@
 // ===== app.js — 화면 전환, 편집기 바인딩, 템플릿, 보관함, 플레이리스트, 설정 =====
-import { DEFAULTS, normalize, store, uid, pushHistory, fontDB } from './storage.js';
+import { DEFAULTS, normalize, store, uid, pushHistory, fontDB, effectiveDefaults } from './storage.js';
+import { DEFAULT_GROUPS, managerGroups, KEY_LABEL, PALETTE_LABEL, valueText, isColorKey } from './defaults.js';
 import { FONTS, customFonts, fontLabel, fontStack, fontWeight, loadFontsFor, loadAllFontCss, initCustomFonts, addCustomFont, removeCustomFont } from './fonts.js';
 import { LedRenderer, invalidateAll } from './renderer.js';
 import { PALETTES } from './effects.js';
@@ -27,7 +28,6 @@ const COLORS = ['#ff3030', '#ff6a00', '#ffb000', '#ffe600', '#b6ff00', '#39ff14'
   '#2f8bff', '#3d5afe', '#8a2be2', '#c026ff', '#ff2d95', '#ff7ab6', '#ffd1dc', '#fff1b8',
   '#ffffff', '#c8c8c8', '#8c8c8c', '#4a4a4a', '#7a0000', '#003a7a', '#004d1a', '#000000'];
 const BG_COLORS = ['#000000', '#16001f', '#001a33', '#001f0d', '#2a0010', '#1f1400', '#222222', '#ffffff', '#ff3030', '#ffe600', '#00e5ff', '#ff2d95', '#2f8bff', '#39ff14'];
-const PALETTE_LABEL = { neon: '네온', pastel: '파스텔', fire: '불꽃', ocean: '바다', candy: '캔디', rgb: 'RGB', custom: '내 색' };
 
 const titleOf = (s) => s.mode === 'clock' ? '시계' : s.mode === 'countdown' ? `카운트다운 ${s.countdownMin}분${s.countdownSec ? ' ' + s.countdownSec + '초' : ''}` :
   (s.text.split('\n')[0].trim().slice(0, 24) || '빈 문구');
@@ -149,6 +149,8 @@ document.addEventListener('click', (e) => {
   if (b.dataset.adv) { showAdv(b.dataset.adv); return; }
   if (b.dataset.lib) { showLib(b.dataset.lib); return; }
   if (b.dataset.prefSwitch) { setPref(b.dataset.prefSwitch, !prefs[b.dataset.prefSwitch]); return; }
+  if (b.dataset.defSave) { saveGroupAsDefault(b.dataset.defSave); return; }
+  if (b.dataset.defLoad) { loadGroupDefaults(b.dataset.defLoad); return; }
 });
 // 입력 위임
 document.addEventListener('input', (e) => {
@@ -234,7 +236,9 @@ function renderFontGrid() {
 async function deleteFont(c) {
   if (!await confirmSheet('폰트 삭제', `‘${c.name}’ 폰트를 이 기기에서 지울까요? 이 폰트를 쓰는 문구는 기본 글꼴로 보여요.`, '삭제', true)) return;
   await removeCustomFont(c.id);
-  if (state.font === c.family) set({ font: DEFAULTS.font });
+  const ud = store.loadUserDefaults();
+  if (ud.font === c.family) { delete ud.font; store.saveUserDefaults(ud); onUserDefaultsChanged(); } // 지운 폰트가 내 기본값이면 공장값으로
+  if (state.font === c.family) set({ font: effectiveDefaults().font });
   renderFontGrid(); invalidateAll();
   toast('폰트를 지웠어요');
 }
@@ -302,20 +306,22 @@ $('#btnStart').addEventListener('click', () => playSettings(state));
 
 /* ---------- 템플릿 ---------- */
 let tplDone = false;
+/** 템플릿 = 내 기본값 위에 템플릿 값을 덮어쓴 것(템플릿에 없는 항목은 내 기본값). 모드는 템플릿이 정하지 않으면 문구. */
+const tplSettings = (t) => normalize({ ...effectiveDefaults(), mode: 'text', ...t.s });
 function renderTemplates() {
   if (tplDone) return;
   tplDone = true;
   $('#tplGrid').replaceChildren(...TEMPLATES.map(t => {
-    const s = normalize(t.s);
+    const s = tplSettings(t);
     return h('div', { class: 'tpl' },
       h('button', { type: 'button', class: 'tpl-open', 'aria-label': `${t.name} 템플릿 편집`, onclick: () => loadTemplate(t) }, thumbEl(s, '')),
       h('div', { class: 'tpl-body' },
         h('div', {}, h('b', {}, t.name), h('small', {}, t.tag)),
-        h('button', { type: 'button', class: 'tpl-play', 'aria-label': `${t.name} 바로 재생`, onclick: () => playSettings(normalize(t.s), t.name) }, icon('play'))));
+        h('button', { type: 'button', class: 'tpl-play', 'aria-label': `${t.name} 바로 재생`, onclick: () => playSettings(tplSettings(t), t.name) }, icon('play'))));
   }));
 }
 function loadTemplate(t) {
-  setAll(t.s);
+  setAll(tplSettings(t));
   showTab('edit');
   toast(`‘${t.name}’ 템플릿을 불러왔어요`);
 }
@@ -485,13 +491,99 @@ function renderSettings() {
   for (const el of $$('[data-pref-out]')) el.textContent = prefs[el.dataset.prefOut] + '%';
   for (const el of $$('[data-pref-switch]')) el.setAttribute('aria-checked', String(!!prefs[el.dataset.prefSwitch]));
   $('#wakeNote').textContent = 'wakeLock' in navigator ? '재생 중 화면이 꺼지지 않아요' : '이 브라우저는 지원하지 않아요 — 기기 설정에서 화면 꺼짐 시간을 늘려 주세요';
+  $('#udInfo').textContent = udCountText();
   $('#dataInfo').textContent = `보관함 ${store.loadLibrary().length}개 · 최근 사용 ${store.loadHistory().length}개 · 내 폰트 ${customFonts.length}개 · 플레이리스트 ${store.loadPlaylist().items.length}개`;
   updateInstallUI();
 }
-$('#btnResetEditor').addEventListener('click', async () => {
-  if (!await confirmSheet('편집 설정 초기화', '지금 편집 중인 문구와 스타일을 기본값으로 되돌릴까요? 보관함은 그대로예요.', '되돌리기')) return;
-  setAll(DEFAULTS); toast('기본값으로 되돌렸어요');
-});
+async function resetEditor() {
+  const n = Object.keys(store.loadUserDefaults()).length;
+  const msg = `지금 편집 중인 문구와 스타일을 기본값으로 되돌릴까요? ${n ? `내 기본값 ${n}개가 적용되고 나머지는 공장 기본값이에요. ` : ''}보관함은 그대로예요.`;
+  if (!await confirmSheet('편집 설정 초기화', msg, '되돌리기')) return;
+  setAll(effectiveDefaults()); toast('기본값으로 되돌렸어요');
+}
+$('#btnResetEditor').addEventListener('click', resetEditor);
+
+/* ---------- 내 기본값 ---------- */
+const udCountText = (ud = store.loadUserDefaults()) => {
+  const n = Object.keys(ud).length;
+  return n ? `내 기본값 ${n}개 지정됨 · 나머지는 공장 기본값` : '모두 공장 기본값을 쓰고 있어요';
+};
+function onUserDefaultsChanged() {
+  tplDone = false; // 템플릿 썸네일에 새 기본값 반영
+  if (tab === 'settings') renderSettings();
+}
+/** keys의 지금 편집 값을 내 기본값으로 저장. */
+function saveDefaultsFor(keys) {
+  const ud = store.loadUserDefaults();
+  for (const k of keys) ud[k] = state[k];
+  const ok = store.saveUserDefaults(ud);
+  onUserDefaultsChanged();
+  return ok;
+}
+function saveGroupAsDefault(id) {
+  const g = DEFAULT_GROUPS.find(x => x.id === id);
+  if (!g) return;
+  if (!saveDefaultsFor(g.keys)) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요'); return; }
+  toast(`‘${g.name}’ 탭 설정을 내 기본값으로 저장했어요`);
+}
+function loadGroupDefaults(id) {
+  const g = DEFAULT_GROUPS.find(x => x.id === id);
+  if (!g) return;
+  const d = effectiveDefaults(), patch = {};
+  for (const k of g.keys) patch[k] = d[k];
+  set(patch);
+  toast(`‘${g.name}’ 탭을 기본값으로 불러왔어요`);
+}
+async function saveAllAsDefault(ask = true) {
+  if (ask && !await confirmSheet('지금 설정 전체를 기본값으로', '문구·글꼴·애니메이션·색상·LED·시계/타이머까지 지금 편집 중인 모든 설정을 내 기본값으로 저장할까요? 편집 설정 초기화나 템플릿의 빈 항목에 이 값이 쓰여요.', '저장')) return false;
+  if (!saveDefaultsFor(Object.keys(DEFAULTS))) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요'); return false; }
+  toast('지금 설정 전체를 내 기본값으로 저장했어요');
+  return true;
+}
+
+/** 기본값 관리 시트: 모든 항목의 기본값을 보고 하나씩 바꾸거나 공장값으로 되돌린다. */
+function defaultsSheet() {
+  const sum = h('p', { class: 'hint' });
+  const list = h('div', { class: 'dm-list' });
+  const valEls = (k, v) => [isColorKey(k) ? h('i', { class: 'swatch', style: { background: v } }) : null, h('span', {}, valueText(k, v))];
+  const update = (fn) => {
+    const ud = store.loadUserDefaults();
+    fn(ud);
+    if (!store.saveUserDefaults(ud)) toast('저장하지 못했어요. 저장 공간을 확인해 주세요');
+    onUserDefaultsChanged();
+    render();
+  };
+  const row = (k, ud, eff) => {
+    const mine = k in ud, same = state[k] === eff[k], label = KEY_LABEL[k] || k;
+    return h('div', { class: 'dm-row' + (mine ? ' mine' : ''), 'data-key': k },
+      h('div', { style: { minWidth: '0' } },
+        h('div', { class: 'k' }, h('span', {}, label), h('span', { class: 'dm-tag' + (mine ? ' mine' : '') }, mine ? '내 기본값' : '공장값')),
+        h('div', { class: 'v' }, valEls(k, eff[k])),
+        same ? null : h('span', { class: 'now' }, '지금 편집: ' + valueText(k, state[k]))),
+      h('div', { class: 'dm-acts' },
+        h('button', { type: 'button', 'data-dm': 'now', disabled: same, 'aria-label': `${label} 기본값을 지금 편집 값으로`,
+          onclick: () => { update(ud2 => { ud2[k] = state[k]; }); toast(`‘${label}’ 기본값을 바꿨어요`); } }, '지금 값으로'),
+        h('button', { type: 'button', 'data-dm': 'reset', disabled: !mine, 'aria-label': `${label} 기본값을 공장값으로`,
+          onclick: () => { update(ud2 => { delete ud2[k]; }); toast(`‘${label}’을(를) 공장 기본값으로 되돌렸어요`); } }, '초기화')));
+  };
+  function render() {
+    const ud = store.loadUserDefaults(), eff = effectiveDefaults(), top = list.scrollTop;
+    sum.textContent = udCountText(ud);
+    list.replaceChildren(...managerGroups().map(g => h('section', { class: 'dm-group' },
+      h('h4', {}, g.name), h('div', { class: 'dm-rows' }, g.keys.map(k => row(k, ud, eff))))));
+    list.scrollTop = top;
+  }
+  render();
+  const foot = h('div', { class: 'dm-foot' },
+    h('button', { type: 'button', class: 'btn-wide', id: 'dmAll', onclick: async () => { if (await saveAllAsDefault(false)) render(); } }, '전체를 지금 설정으로'),
+    h('button', { type: 'button', class: 'btn-wide danger', id: 'dmFactory', onclick: async () => {
+      const ok = await confirmSheet('모두 공장 기본값으로', '내가 지정한 기본값을 모두 지우고 공장 기본값으로 되돌릴까요? 지금 편집 중인 문구와 보관함은 그대로예요.', '되돌리기', true);
+      if (ok) { store.saveUserDefaults({}); onUserDefaultsChanged(); toast('모두 공장 기본값으로 되돌렸어요'); }
+      defaultsSheet(); // 확인 시트가 이 시트를 대신했으니 다시 연다
+    } }, '모두 공장 기본값으로'));
+  openSheet({ title: '내 기본값 관리', body: [sum, list, foot], actions: [{ label: '닫기', value: '' }] });
+}
+$('#btnDefaults').addEventListener('click', defaultsSheet);
 $('#btnResetAll').addEventListener('click', async () => {
   if (!await confirmSheet('모든 데이터 초기화', '보관함, 최근 기록, 플레이리스트, 내 폰트, 설정을 모두 지워요. 되돌릴 수 없어요.', '모두 지우기', true)) return;
   store.clearAll();
@@ -629,13 +721,15 @@ $('#btnMore').addEventListener('click', async () => {
     { label: '공유 링크 보내기', value: 'share', icon: 'link' },
     { label: '이미지(PNG)로 저장', value: 'png', icon: 'image' },
     { label: '동영상으로 저장', value: 'video', icon: 'video' },
+    { label: '지금 설정 전체를 기본값으로', value: 'setdef', icon: 'check' },
     { label: '편집 설정 기본값으로', value: 'reset', icon: 'restart', danger: true },
   ]);
   if (v === 'save') saveCurrent();
   else if (v === 'share') shareLink();
   else if (v === 'png') exportImage();
   else if (v === 'video') exportVideo();
-  else if (v === 'reset') { if (await confirmSheet('편집 설정 초기화', '문구와 스타일을 기본값으로 되돌릴까요?', '되돌리기')) setAll(DEFAULTS); }
+  else if (v === 'setdef') saveAllAsDefault();
+  else if (v === 'reset') resetEditor();
 });
 
 /* ---------- 시작 ---------- */

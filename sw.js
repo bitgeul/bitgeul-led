@@ -1,7 +1,7 @@
 // ===== sw.js — 오프라인 캐시 =====
 // 앱 파일: 설치 시 미리 저장(precache), 이후 캐시 우선 + 백그라운드 갱신.
 // Google Fonts: CSS는 stale-while-revalidate, 글꼴 파일(gstatic)은 캐시 우선.
-const VERSION = 'bitgeul-v1.0.1';
+const VERSION = 'bitgeul-v1.1.0';
 const APP_CACHE = VERSION + '-app';
 const FONT_CACHE = 'bitgeul-fonts-v1';
 
@@ -25,6 +25,7 @@ const APP_FILES = [
   './js/player.js',
   './js/templates.js',
   './js/export.js',
+  './js/defaults.js',
 ];
 
 self.addEventListener('install', (e) => {

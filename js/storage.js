@@ -86,6 +86,20 @@ export function diffFromDefaults(s) {
   return out;
 }
 
+/* ---------- 내 기본값(사용자 지정 기본값) ---------- */
+/** 알려진 키만, 유효한 값으로, 공장 기본값과 다른 것만 남긴다. */
+export function cleanUserDefaults(src) {
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  const n = normalize(src);
+  for (const k of Object.keys(DEFAULTS)) if (k in src && n[k] !== DEFAULTS[k]) out[k] = n[k];
+  return out;
+}
+/** 실제로 쓰이는 기본값 = 공장 기본값 + 내 기본값. (공유 링크·저장 압축은 계속 공장 기본값 DEFAULTS 기준) */
+export function effectiveDefaults() {
+  return normalize({ ...DEFAULTS, ...store.loadUserDefaults() });
+}
+
 /* ---------- 앱 환경설정 ---------- */
 export const PREF_DEFAULTS = Object.freeze({
   brightness: 100, keepAwake: true, grid: true, lockLandscape: true, hudSec: 3,
@@ -104,8 +118,13 @@ function write(key, val) {
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 export const store = {
-  loadSettings: () => normalize(read('settings', null) || DEFAULTS),
+  // 저장된 편집 상태는 공장 기본값 기준 차이만 담는다. 저장된 게 없으면(처음 실행) 내 기본값으로 시작.
+  loadSettings() { const raw = read('settings', null); return raw ? normalize(raw) : effectiveDefaults(); },
   saveSettings: (s) => write('settings', diffFromDefaults(s)),
+
+  // 내 기본값: 사용자가 바꾼 항목만 담은 부분 객체(공장 기본값과 같으면 빼고 저장)
+  loadUserDefaults: () => cleanUserDefaults(read('userDefaults', {})),
+  saveUserDefaults: (ud) => write('userDefaults', cleanUserDefaults(ud)),
 
   loadPrefs: () => ({ ...PREF_DEFAULTS, ...(read('prefs', {}) || {}) }),
   savePrefs: (p) => write('prefs', p),
