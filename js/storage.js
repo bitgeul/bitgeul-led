@@ -1,7 +1,7 @@
 // ===== storage.js — 기본값, 정규화, localStorage / IndexedDB 저장소 =====
 import { normalizeSeq } from './sequence.js';
 
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.3.1';
 
 /* ---------- 메시지(보드) 설정 기본값 ----------
  * 칸 나누기: 첫째 칸(0번)의 설정은 예전처럼 맨 위 필드에 그대로 있고,

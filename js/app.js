@@ -1038,9 +1038,15 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   const hadController = !!navigator.serviceWorker.controller;
   // updateViaCache:'none' → sw.js는 HTTP 캐시 없이 확인해서 새 버전을 다음 실행에 바로 받는다
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => { /* 오프라인 캐시 없이 동작 */ });
+  // 새 버전 서비스 워커가 자리 잡으면 바로 다시 불러온다.
+  // (새 index.html + 예전 저장본 JS가 섞이면 새 버튼이 동작하지 않으므로, 한 번 새로 고쳐 모든 파일을 같은 버전으로 맞춘다)
+  let reloading = false;
+  const reloadNow = () => { if (reloading) return; reloading = true; location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) toast('새 버전을 받았어요. 앱을 다시 열면 적용돼요', 3500);
-    if (tab === 'settings') renderOffline();
+    if (!hadController) { if (tab === 'settings') renderOffline(); return; }
+    if (!isOpen()) { reloadNow(); return; }
+    toast('새 버전을 받았어요. 전광판을 닫으면 적용돼요', 3500);
+    const wait = setInterval(() => { if (!isOpen()) { clearInterval(wait); reloadNow(); } }, 500);
   });
 }
 if (isStandalone()) requestPersist(); // 설치된 앱: 브라우저가 저장 데이터를 지우지 않도록 요청(묻지 않고 처리됨)
