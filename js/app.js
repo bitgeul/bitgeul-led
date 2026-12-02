@@ -1,7 +1,7 @@
 // ===== app.js — 화면 전환, 편집기 바인딩, 템플릿, 보관함, 플레이리스트, 설정 =====
 import { DEFAULTS, normalize, store, uid, pushHistory, fontDB, effectiveDefaults, LAYOUTS, ZONE_KEYS, isZoneKey, pickZone, zoneCount, zonesOf, UD_KEYS, APP_VERSION } from './storage.js';
 import { DEFAULT_GROUPS, managerGroups, KEY_LABEL, PALETTE_LABEL, valueText, isColorKey } from './defaults.js';
-import { FONTS, customFonts, fontLabel, fontStack, fontWeight, fontInfo, loadBoardFonts, boardFamilies, loadAllFontCss, initCustomFonts, addCustomFont, removeCustomFont } from './fonts.js';
+import { FONTS, customFonts, fontLabel, fontStack, weightCssInfo, weightName, fontInfo, loadBoardFonts, boardFamilies, loadAllFontCss, initCustomFonts, addCustomFont, removeCustomFont } from './fonts.js';
 import { BUILTIN_SEQS, STEP_TYPES } from './sequence.js';
 import { openBuilder } from './builder.js';
 import { fontStatuses, queueFonts, cancelJobs, onJob, autoCacheFonts, allFontFamilies, totalFontMB, swStatus, storageInfo, requestPersist, fmtMB } from './offline.js';
@@ -109,9 +109,9 @@ function commit(next, { reset = false, force = false } = {}) {
   preview.setHighlight(zoneCount(state) > 1 ? az : -1);
   if (reset) preview.resetTime();
   const cur = zv();
-  if (force || ['font', 'bold', 'italic', 'text', 'mode', 'countdownEnd', 'layout'].some(k => prevV[k] !== cur[k])) scheduleFontLoad();
+  if (force || ['font', 'weight', 'italic', 'text', 'mode', 'countdownEnd', 'layout'].some(k => prevV[k] !== cur[k])) scheduleFontLoad();
   if (force || ['gradA', 'gradB', 'gradC'].some(k => prevV[k] !== cur[k])) buildSwatches();
-  if (force || prevV.bold !== cur.bold || prevV.font !== cur.font) renderFontGrid();
+  if (force || prevV.weight !== cur.weight || prevV.font !== cur.font) renderFontGrid();
   refresh(force);
 }
 /** 편집 값 바꾸기: 칸 설정은 지금 칸으로, 보드 설정(배경·LED·칸 나누기)은 보드 전체로 */
@@ -152,6 +152,7 @@ function fmt(k, v) {
   if (k === 'gradAngle' || k === 'bgAngle') return v + '°';
   if (k === 'blinkRate') return v + '회/초';
   if (k === 'rows') return v + '줄';
+  if (k === 'weight') return weightName(v);
   return String(v);
 }
 function rangeFill(el) {
@@ -328,15 +329,18 @@ let fontsCssRequested = false;
 function renderFontGrid() {
   const grid = $('#fontGrid');
   const sampleFor = (t) => t === '영문' ? 'LED Board' : '빛글 전광판';
+  const lvl = zv().weight;
+  // 글꼴 카드 견본도 지금 굵기로: 실제 굵기 + (모자라면) 같은 색 외곽선으로 덧그리기. 얇게 깎기는 전광판에서만 보인다
+  const wStyle = (fam) => { const w = weightCssInfo(fam, lvl); return { fontWeight: String(w.css), webkitTextStroke: w.grow ? `${w.grow.toFixed(3)}em currentColor` : '' }; };
   const cards = [
     h('button', { type: 'button', class: 'font-card add', onclick: () => $('#fontFile').click(), 'aria-label': '내 폰트 파일 추가' }, icon('plus'), '내 폰트 추가'),
     ...customFonts.map(c => h('div', { class: 'font-cell', style: { position: 'relative' } },
       h('button', { type: 'button', class: 'font-card', 'data-font': c.family, style: { width: '100%' }, onclick: () => set({ font: c.family }) },
-        h('span', { class: 'sample', style: { fontFamily: fontStack(c.family) } }, '빛글 ABC'),
+        h('span', { class: 'sample', style: { fontFamily: fontStack(c.family), ...wStyle(c.family) } }, '빛글 ABC'),
         h('span', { class: 'name' }, c.name, h('em', {}, '내 폰트'))),
       h('button', { type: 'button', class: 'del', 'aria-label': `${c.name} 폰트 삭제`, onclick: () => deleteFont(c) }, icon('trash')))),
     ...FONTS.map(f => h('button', { type: 'button', class: 'font-card', 'data-font': f.f, onclick: () => set({ font: f.f }), 'aria-label': `${f.n} 글꼴` },
-      h('span', { class: 'sample', style: { fontFamily: fontStack(f.f), fontWeight: String(fontWeight(f.f, zv().bold)) } }, sampleFor(f.t)),
+      h('span', { class: 'sample', style: { fontFamily: fontStack(f.f), ...wStyle(f.f) } }, sampleFor(f.t)),
       h('span', { class: 'name' }, f.n, h('em', {}, f.t)))),
   ];
   grid.replaceChildren(...cards);

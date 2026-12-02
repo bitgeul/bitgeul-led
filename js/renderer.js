@@ -11,8 +11,15 @@
 // '없음'(부드러운) 모드는 같은 장면을 고해상도에 바로 그린다.
 // 칸 나누기: 같은 저해상도 캔버스를 정수 LED 줄/칸 경계로 나누고(점 격자는 하나라 끊김 없음),
 //  칸마다 잘라내기(clip) 영역 안에서 자기 글자·움직임·파티클을 그린다.
+// 글자 굵기(1~9): 글꼴의 실제 굵기를 먼저 쓰고(fonts.js weightPlan), 모자라는 만큼은
+//  - 굵게: 글자색(단색·그라데이션·글자별 색)으로 글자 외곽을 둥글게 덧그린다(strokeText, lineJoin round).
+//  - 얇게: 글자 하나씩 작은 작업 영역에 채운 뒤, 같은 글자의 외곽선을 'destination-out'으로 그려
+//    안쪽으로 깎는다(벡터라 점 모드·부드러운 화면 모두 가장자리가 깨끗함). 깎인 글자를 레이어에 모은다.
+//    글자마다 깎은 뒤 합치므로 겹치는 글자(필기체 이음·좁은 간격)가 서로를 파먹지 않는다.
+//    픽셀 단위 JS 반복 없음: 글자당 작은 clearRect·fillText·strokeText·drawImage 한 번씩.
+//  외곽선·그림자는 굵기가 바뀐 모양을 따라간다(레이어를 쓸 때는 완성된 모양으로 그림자를 한 번에 만든다).
 
-import { fontCss } from './fonts.js';
+import { fontCss, weightPlan, clearWeightCache } from './fonts.js';
 import { normalize, zonesOf } from './storage.js';
 import {
   computeMotion, effectHeadroom, blockFx, charFx, typewriterState, makeColorer,
@@ -43,7 +50,7 @@ const HAS_FILTER = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' i
 
 /* 글꼴 파일이 늦게 도착하면 모든 렌더러를 다시 그린다 */
 const ALL = new Set();
-export function invalidateAll() { measureCache = new Map(); ALL.forEach(r => { r.zst.forEach(z => { z.key = ''; }); r.invalidate(); }); }
+export function invalidateAll() { measureCache = new Map(); clearWeightCache(); ALL.forEach(r => { r.zst.forEach(z => { z.key = ''; }); r.invalidate(); }); }
 
 /**
  * 칸 사각형(저해상도 캔버스의 정수 좌표). cols×rows 격자, 비율은 s.ratio1/2(%), 구분선 두께 d칸.
@@ -76,6 +83,7 @@ export function zoneRects(s, cols, rows) {
   }
   return { zones: Z, dividers: D };
 }
+const EMOJI = /\p{Extended_Pictographic}/u;
 const NOFX = { dx: 0, dy: 0, sx: 1, sy: 1, rot: 0, a: 1, on: true };
 if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) {
   document.fonts.addEventListener('loadingdone', invalidateAll);
@@ -219,7 +227,8 @@ export class LedRenderer {
   _layout(s, st, text, view) {
     const seq = s.anim;
     const fit = this.still || (seq ? seqNeedsFit(seq) : FIT_MOTIONS.has(s.motion));
-    const key = [text, s.font, s.bold, s.italic, s.size, s.letterSpacing, s.lineHeight, seq ? seqKey(seq) : s.effect + s.effectStrength,
+    const P = weightPlan(s);
+    const key = [text, s.font, s.weight, P.css, P.grow, P.shrink.toFixed(4), s.italic, s.size, s.letterSpacing, s.lineHeight, seq ? seqKey(seq) : s.effect + s.effectStrength,
       s.outline ? s.outlineWidth : 0, view.h.toFixed(2), fit ? view.w.toFixed(1) : '-', this.still].join('|');
     if (key === st.key && st.L) return st.L;
 
@@ -230,6 +239,8 @@ export class LedRenderer {
     const refAsc = ref.actualBoundingBoxAscent || REF * 0.8, refDesc = ref.actualBoundingBoxDescent || REF * 0.2;
     const pitch = (refAsc + refDesc) * s.lineHeight / 100;
     const ls = (s.letterSpacing / 100) * REF;
+    // 굵기 보정: 덧그린 선(grow)만큼 글자 폭을 넓히고, 깎은 만큼(shrink) 조금 좁혀 글자 사이 간격을 유지한다
+    const growR = P.grow * REF, extraAdv = growR - P.shrink * REF;
 
     let rawLines = text.split('\n');
     while (rawLines.length > 1 && !rawLines[rawLines.length - 1].trim()) rawLines.pop();
@@ -237,7 +248,7 @@ export class LedRenderer {
     const lines = rawLines.map((line, i) => {
       const gs = graphemes(line);
       let x = 0;
-      const chars = gs.map((g) => { const w = measureW(fstr, g); const c = { g, x, w }; x += w + ls; return c; });
+      const chars = gs.map((g) => { const w = Math.max(0, measureW(fstr, g) + extraAdv); const c = { g, x, w }; x += w + ls; return c; });
       const w = Math.max(0, x - (gs.length ? ls : 0));
       const base = i * pitch;
       if (line.trim()) {
@@ -256,7 +267,8 @@ export class LedRenderer {
     const refBlock = (rawLines.length - 1) * pitch + refAsc + refDesc;
 
     let k = (view.h * s.size / 100) / refBlock;
-    const needH = (inkH + outlineExtra) * head.scale + head.extra * REF;
+    // 덧그린 선은 위·아래로 growR/2씩 튀어나온다 → 세로 가운데 정렬·잘림 방지 계산에 포함
+    const needH = (inkH + outlineExtra + growR) * head.scale + head.extra * REF;
     if (needH * k > view.h * 0.96) k = view.h * 0.96 / needH;
     if (fit && maxW > 0 && (maxW + outlineExtra) * k * head.scale > view.w * 0.94) {
       const kf = view.w * 0.94 / ((maxW + outlineExtra) * head.scale);
@@ -265,11 +277,13 @@ export class LedRenderer {
       k = this.still && moving ? Math.max(kf, k * 0.6) : kf;
     }
 
-    const pad = outlineExtra / 2;
+    const pad = outlineExtra / 2, padY = pad + growR / 2;
     const L = {
-      fontPx: REF * k, w: (maxW + outlineExtra) * k, h: (inkH + outlineExtra) * k, n,
+      fontPx: REF * k, w: (maxW + outlineExtra) * k, h: (inkH + outlineExtra + growR) * k, n,
+      gx: extraAdv / 2 * k,                       // 글자를 넓힌 칸 안에서 가운데에 그리기
+      wt: { grow: P.grow, shrink: P.shrink },     // 글자 크기 대비(em) — 그릴 때 fontPx를 곱한다
       lines: lines.map(l => ({
-        x0: ((maxW - l.w) / 2 + pad) * k, base: (l.base - top + pad) * k,
+        x0: ((maxW - l.w) / 2 + pad) * k, base: (l.base - top + padY) * k,
         chars: l.chars.map(c => ({ g: c.g, x: c.x * k, w: c.w * k })),
       })),
     };
@@ -301,65 +315,193 @@ export class LedRenderer {
     };
   }
 
-  /* ----- 글자 그리기(점 단위 좌표) ----- */
-  _drawText(ctx, scale, L, fr, t, view) {
-    const s = fr.colorS, still = this.still, fp = L.fontPx;
-    ctx.save();
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  /* ----- 글자 그리기(점 단위 좌표) -----
+   * r: 칸 사각형(점 단위). 굵기 보정에 레이어가 필요할 때 레이어 크기·위치를 정한다. */
+  _drawText(ctx, scale, L, fr, t, view, r) {
+    const s = fr.colorS, fp = L.fontPx;
+    const grow = L.wt.grow * fp, shrink = L.wt.shrink * fp;      // 점 단위
+    const ow = s.outline ? s.outlineWidth / 100 * fp * 2 : 0;    // 외곽선 선 굵기(바깥으로 보이는 폭은 절반)
+    const doShrink = shrink * scale >= 0.12;
+    if (r && (doShrink || (grow > 0 && s.shadow))) {
+      this._drawLayered(ctx, scale, L, fr, t, view, r, grow, doShrink ? shrink : 0, ow);
+      return fr.alpha;
+    }
+    // 바로 그리기: [외곽선] → [굵게 덧그리기] → 채우기. 그림자는 맨 처음 단계에만(예전과 같음)
+    const passes = [];
+    if (s.outline) passes.push({ kind: 'stroke', lw: ow + grow });
+    if (grow > 0) passes.push({ kind: 'grow', lw: grow });
+    passes.push({ kind: 'fill' });
+    passes.forEach((p, pi) => {
+      ctx.save();
+      if (s.shadow && pi === 0) {
+        ctx.shadowColor = s.shadowColor;
+        ctx.shadowBlur = s.shadowBlur / 100 * fp * scale * 0.5;
+        ctx.shadowOffsetX = ctx.shadowOffsetY = s.shadowOffset / 100 * fp * scale;
+      }
+      this._glyphPass(ctx, scale, 0, 0, L, fr, t, view, p);
+      ctx.restore();
+    });
+    return fr.alpha;
+  }
+
+  /**
+   * 글자 하나하나를 그리는 공용 반복(움직임·회전·글자 효과·타자기·글자별 색 모두 여기서).
+   * (ox, oy): 대상 캔버스 원점의 픽셀 좌표(레이어에 그릴 때 사용).
+   * p.kind: fill 채우기 | grow 글자색 덧그리기 | stroke 외곽선 | ofill 외곽선 색으로 채우기+선(p.lw)
+   *         erode 글자색으로 채운 뒤 p.lw/2만큼 안쪽으로 깎아서 ctx에 얹기(p.S: 같은 크기의 작업 레이어)
+   */
+  _glyphPass(ctx, scale, ox, oy, L, fr, t, view, p) {
+    const s = fr.colorS, still = this.still, fp = L.fontPx, kind = p.kind;
+    ctx.setTransform(scale, 0, 0, scale, -ox, -oy);
     ctx.font = fontCss(s, fp);
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const bx = fr.x, by = fr.y;
     ctx.translate(bx, by);
     const transformed = fr.scale !== 1 || fr.rot !== 0;
     if (transformed) {
       ctx.translate(L.w / 2, L.h / 2); ctx.rotate(fr.rot); ctx.scale(fr.scale, fr.scale); ctx.translate(-L.w / 2, -L.h / 2);
     }
-    const col = makeColorer(ctx, s, t, L, view.w, still);
-    const tw = fr.tw;
+    const col = (kind === 'fill' || kind === 'grow' || kind === 'erode') ? makeColorer(ctx, s, t, L, view.w, still) : null;
+    const tw = fr.tw, gx = L.gx || 0;
     const cull = !transformed && !fr.chr;
     const minX = view.x0 - bx - fp, maxX = view.x0 + view.w - bx + fp;
-    const passes = s.outline ? ['stroke', 'fill'] : ['fill'];
-
-    passes.forEach((pass, pi) => {
-      if (s.shadow && pi === 0) {
-        ctx.shadowColor = s.shadowColor;
-        ctx.shadowBlur = s.shadowBlur / 100 * fp * scale * 0.5;
-        ctx.shadowOffsetX = ctx.shadowOffsetY = s.shadowOffset / 100 * fp * scale;
-      } else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = 0; }
-      if (pass === 'stroke') { ctx.strokeStyle = s.outlineColor; ctx.lineWidth = s.outlineWidth / 100 * fp * 2; }
-      else if (col.fill) ctx.fillStyle = col.fill;
-      let gi = 0;
-      for (const line of L.lines) {
-        const y = line.base;
-        for (const ch of line.chars) {
-          const idx = gi++;
-          if (idx >= tw) continue;
-          const cx = line.x0 + ch.x;
-          if (cull && (cx + ch.w < minX || cx > maxX)) continue;
-          if (ch.g === ' ') continue;
-          const fx = fr.fxS ? charFx(fr.fxS, idx, fr.fxT, fp, still) : NOFX;
-          if (!fx.on || fx.a <= 0.01) continue;
-          let sc = 1, ca = 1, ddx = 0, ddy = 0;
-          if (fr.chr) { const m = fr.chr(idx, cx + ch.w / 2 - L.w / 2, y - fp * 0.35 - L.h / 2, fp); if (!m) continue; sc = m.sc; ca = m.a; ddx = m.dx; ddy = m.dy; }
-          const a = fr.alpha * fx.a * ca;
-          if (a <= 0.01) continue;
-          ctx.globalAlpha = Math.min(1, a);
-          if (pass === 'fill' && col.per) ctx.fillStyle = col.per(idx, cx + ch.w / 2);
-          if (fx.sx !== 1 || fx.sy !== 1 || fx.rot || sc !== 1) {
-            const mx = cx + ch.w / 2, my = y - fp * 0.35;
-            ctx.save();
-            ctx.translate(mx + fx.dx + ddx, my + fx.dy + ddy); ctx.rotate(fx.rot); ctx.scale(fx.sx * sc, fx.sy * sc); ctx.translate(-mx, -my);
-            if (pass === 'stroke') ctx.strokeText(ch.g, cx, y); else ctx.fillText(ch.g, cx, y);
-            ctx.restore();
-          } else if (pass === 'stroke') ctx.strokeText(ch.g, cx + fx.dx + ddx, y + fx.dy + ddy);
-          else ctx.fillText(ch.g, cx + fx.dx + ddx, y + fx.dy + ddy);
+    if (kind === 'stroke' || kind === 'ofill') { ctx.strokeStyle = ctx.fillStyle = s.outlineColor; ctx.lineWidth = p.lw; }
+    else if (col.fill) { ctx.fillStyle = ctx.strokeStyle = col.fill; if (kind === 'grow') ctx.lineWidth = p.lw; }
+    else if (kind === 'grow') ctx.lineWidth = p.lw;
+    let sc = null, cw = 0;
+    if (kind === 'erode') {
+      sc = p.S.cx;
+      sc.font = ctx.font; if ('letterSpacing' in sc) sc.letterSpacing = '0px';
+      sc.textBaseline = 'alphabetic'; sc.textAlign = 'left'; sc.lineJoin = 'round'; sc.lineCap = 'round';
+    }
+    const CW = ctx.canvas.width, CH = ctx.canvas.height, plw = p.lw || 0, padX = fp * 0.6 + plw, top = fp * 1.25 + plw, bot = fp * 0.55 + plw;
+    const paint = (g, x, y) => {
+      if (kind === 'fill') ctx.fillText(g, x, y);
+      else if (kind === 'ofill') { ctx.fillText(g, x, y); if (p.lw > 0) ctx.strokeText(g, x, y); }
+      else if (kind === 'erode') {
+        // 이 글자가 차지할 화면 영역(변환 적용)만 작업 레이어에서 쓴다
+        const T = ctx.getTransform();
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const [u, v] of [[x - padX, y - top], [x + cw + padX, y - top], [x - padX, y + bot], [x + cw + padX, y + bot]]) {
+          const X = T.a * u + T.c * v + T.e, Y = T.b * u + T.d * v + T.f;
+          if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
         }
+        x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
+        x1 = Math.min(CW, Math.ceil(x1)); y1 = Math.min(CH, Math.ceil(y1));
+        if (x1 <= x0 || y1 <= y0) return;
+        sc.setTransform(1, 0, 0, 1, 0, 0); sc.globalCompositeOperation = 'source-over'; sc.globalAlpha = 1;
+        sc.clearRect(x0, y0, x1 - x0, y1 - y0);
+        sc.setTransform(T);
+        sc.globalAlpha = ctx.globalAlpha; sc.fillStyle = ctx.fillStyle;
+        sc.fillText(g, x, y);
+        if (!EMOJI.test(g)) {   // 컬러 이모지는 깎지 않는다(외곽선이 없는 그림 글자)
+          sc.globalAlpha = 1; sc.globalCompositeOperation = 'destination-out'; sc.lineWidth = p.lw;
+          sc.strokeText(g, x, y);
+        }
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+        ctx.drawImage(p.S, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+        ctx.restore();
+      } else ctx.strokeText(g, x, y);
+    };
+    let gi = 0;
+    for (const line of L.lines) {
+      const y = line.base;
+      for (const ch of line.chars) {
+        const idx = gi++;
+        if (idx >= tw) continue;
+        const cx = line.x0 + ch.x;
+        if (cull && (cx + ch.w < minX || cx > maxX)) continue;
+        if (ch.g === ' ') continue;
+        const fx = fr.fxS ? charFx(fr.fxS, idx, fr.fxT, fp, still) : NOFX;
+        if (!fx.on || fx.a <= 0.01) continue;
+        let sc = 1, ca = 1, ddx = 0, ddy = 0;
+        if (fr.chr) { const m = fr.chr(idx, cx + ch.w / 2 - L.w / 2, y - fp * 0.35 - L.h / 2, fp); if (!m) continue; sc = m.sc; ca = m.a; ddx = m.dx; ddy = m.dy; }
+        const a = fr.alpha * fx.a * ca;
+        if (a <= 0.01) continue;
+        ctx.globalAlpha = Math.min(1, a);
+        cw = ch.w;
+        if (col && col.per) ctx.fillStyle = ctx.strokeStyle = col.per(idx, cx + ch.w / 2);
+        if (fx.sx !== 1 || fx.sy !== 1 || fx.rot || sc !== 1) {
+          const mx = cx + ch.w / 2, my = y - fp * 0.35;
+          ctx.save();
+          ctx.translate(mx + fx.dx + ddx, my + fx.dy + ddy); ctx.rotate(fx.rot); ctx.scale(fx.sx * sc, fx.sy * sc); ctx.translate(-mx, -my);
+          paint(ch.g, cx + gx, y);
+          ctx.restore();
+        } else paint(ch.g, cx + gx + fx.dx + ddx, y + fx.dy + ddy);
       }
-    });
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * 굵기 보정용 레이어(칸 크기 + 여백). 점 모드(저해상도)와 부드러운 화면(고해상도)은 따로 두고,
+   * 필요한 크기보다 작을 때만 키운다(칸마다·프레임마다 캔버스를 다시 만들지 않게). 왼쪽 위 (w×h)만 쓴다.
+   */
+  _layer(i, w, h, hi, clear = true) {
+    if (!this.layers) this.layers = [];
+    const j = i + (hi ? 3 : 0);
+    let c = this.layers[j];
+    if (!c) { c = this.layers[j] = mk(w, h); c.cx = c.getContext('2d'); }
+    if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+    const x = c.cx;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetX = x.shadowOffsetY = 0;
+    x.imageSmoothingEnabled = true;
+    if (clear) x.clearRect(0, 0, c.width, c.height);
+    return c;
+  }
+
+  /**
+   * 레이어로 그리기(얇게 깎기, 또는 굵게 + 그림자).
+   * 완성된 글자 모양을 대상 캔버스에 한 번에 올리므로 그림자도 바뀐 모양 그대로 생긴다.
+   */
+  _drawLayered(ctx, scale, L, fr, t, view, r, grow, shrink, ow) {
+    const s = fr.colorS, fp = L.fontPx;
+    if (shrink > 0 && !s.outline && !s.shadow) {
+      // 가장 흔한 경우(외곽선·그림자 없음): 깎은 글자를 대상 캔버스에 바로 얹는다(칸 잘라내기는 대상의 clip이 처리)
+      const S = this._layer(1, ctx.canvas.width, ctx.canvas.height, scale > 1.5, false);
+      ctx.save();
+      this._glyphPass(ctx, scale, 0, 0, L, fr, t, view, { kind: 'erode', lw: shrink * 2, S });
+      ctx.restore();
+      return;
+    }
+    const shPad = s.shadow ? s.shadowOffset / 100 * fp + s.shadowBlur / 100 * fp * 0.5 : 0;
+    const m = Math.ceil(shrink + shPad) + 1;                      // 칸 밖 여백(점): 칸 가장자리에서 잘린 글자가 깎이지 않게
+    const ox = Math.floor((r.x - m) * scale), oy = Math.floor((r.y - m) * scale);
+    const w = Math.max(1, Math.ceil((r.x + r.w + m) * scale) - ox), h = Math.max(1, Math.ceil((r.y + r.h + m) * scale) - oy);
+    const hi = scale > 1.5, F = this._layer(0, w, h, hi), fc = F.cx;
+    let out = F;
+    if (shrink > 0) {
+      // 글자마다 채우고 안쪽으로 깎아서 F에 모은다
+      const S = this._layer(1, w, h, hi, false);   // 글자마다 자기 영역만 지우고 쓴다
+      this._glyphPass(fc, scale, ox, oy, L, fr, t, view, { kind: 'erode', lw: shrink * 2, S });
+      if (s.outline) {
+        // 외곽선: 원래 모양을 외곽선 색으로 채우고 (외곽선 굵기 - 깎은 양×2)로 선을 그린 뒤, 깎인 글자를 위에 얹는다
+        // → 외곽선의 보이는 폭은 그대로, 바깥 가장자리는 깎인 글자를 따라 안쪽으로 들어온다
+        const O = this._layer(2, w, h, hi);
+        this._glyphPass(O.cx, scale, ox, oy, L, fr, t, view, { kind: 'ofill', lw: Math.max(0, ow - 2 * shrink) });
+        O.cx.setTransform(1, 0, 0, 1, 0, 0);
+        O.cx.globalAlpha = 1;
+        O.cx.drawImage(F, 0, 0);
+        out = O;
+      }
+    } else {
+      if (s.outline) this._glyphPass(fc, scale, ox, oy, L, fr, t, view, { kind: 'stroke', lw: ow + grow });
+      if (grow > 0) this._glyphPass(fc, scale, ox, oy, L, fr, t, view, { kind: 'grow', lw: grow });
+      this._glyphPass(fc, scale, ox, oy, L, fr, t, view, { kind: 'fill' });
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    if (s.shadow) {
+      ctx.shadowColor = s.shadowColor;
+      ctx.shadowBlur = s.shadowBlur / 100 * fp * scale * 0.5;
+      ctx.shadowOffsetX = ctx.shadowOffsetY = s.shadowOffset / 100 * fp * scale;
+    }
+    ctx.drawImage(out, 0, 0, w, h, ox, oy, w, h);
     ctx.restore();
-    return fr.alpha;
   }
 
   /* ----- 점 마스크·스캔라인 오버레이(캐시) ----- */
@@ -440,7 +582,7 @@ export class LedRenderer {
       for (const z of Z) {
         ctx.save(); clipRect(ctx, z.r);
         drawParticles(ctx, z.s, t, z.view, false);
-        if (z.fr.on) this._drawText(ctx, g.cell, z.L, smoothScatter(z.fr), t, z.view);
+        if (z.fr.on) this._drawText(ctx, g.cell, z.L, smoothScatter(z.fr), t, z.view, z.r);
         ctx.restore();
       }
       if (divs.length) { ctx.setTransform(g.cell, 0, 0, g.cell, 0, 0); drawDividers(ctx, s, divs); }
@@ -452,7 +594,7 @@ export class LedRenderer {
         for (const z of Z) {
           if (!z.fr.on) continue;
           tc.save(); clipRect(tc, z.r);
-          this._drawText(tc, 1, z.L, smoothScatter(z.fr), t, z.view);
+          this._drawText(tc, 1, z.L, smoothScatter(z.fr), t, z.view, z.r);
           tc.restore();
         }
         drawDividers(tc, s, divs);
@@ -476,7 +618,7 @@ export class LedRenderer {
     for (const z of Z) {
       if (!z.fr.on) continue;
       tc.save(); clipRect(tc, z.r);
-      const a0 = this._drawText(tc, 1, z.L, z.fr, t, z.view);
+      const a0 = this._drawText(tc, 1, z.L, z.fr, t, z.view, z.r);
       tc.restore();
       if (s.crisp) crispen(tc, z.r, a0);
       if (z.fr.scatter > 0) scatterDots(tc, z.r, z.fr, z.L);

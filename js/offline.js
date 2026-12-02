@@ -2,6 +2,8 @@
 // Google Fonts는 입력한 글자가 들어 있는 조각(unicode-range)만 내려받는다. 그래서 인터넷 없이
 // 새 글자를 치면 글꼴이 비어 보일 수 있다. 여기서는 글꼴 CSS의 url(...)을 모두 찾아
 // 서비스 워커와 같은 캐시(bitgeul-fonts-v1)에 전부 넣어 둔다.
+// v1.3: 글자 굵기 조절을 위해 글꼴마다 실제로 있는 굵기를 모두 요청한다(fonts.js q). CSS 주소가 바뀌므로
+// 새 주소로 전체 저장을 마치면 예전 주소의 CSS와 새 CSS가 쓰지 않는 조각만 지운다(이 앱 글꼴 캐시 안에서만).
 import { FONTS, fontCssUrl } from './fonts.js';
 
 export const FONT_CACHE = 'bitgeul-fonts-v1';
@@ -72,7 +74,31 @@ export async function downloadFont(family, { onProgress, signal, low = false } =
     }
   };
   await Promise.all(Array.from({ length: low ? 2 : 4 }, worker));
+  try { await pruneStale(family, cache); } catch { /* 정리 실패는 무시(다음 저장 때 다시) */ }
   return { total: urls.length, bytes };
+}
+
+const CSS_HOST = 'https://fonts.googleapis.com/css2?';
+/** 같은 글꼴의 예전 CSS 주소(굵기 목록이 달랐던 것)와 그 CSS만 쓰던 조각 파일을 지운다. */
+async function pruneStale(family, cache) {
+  const url = fontCssUrl(family), fam = 'family=' + family.replace(/ /g, '+');
+  const reqs = await cache.keys();
+  const isCss = (u) => u.startsWith(CSS_HOST);
+  const stale = reqs.filter(r => isCss(r.url) && r.url !== url && (r.url.includes(fam + ':') || r.url.includes(fam + '&')));
+  if (!stale.length) return;
+  const keep = new Set();
+  for (const r of reqs) {
+    if (!isCss(r.url) || stale.includes(r)) continue;
+    const res = await cache.match(r, { ignoreVary: true });
+    if (res) parseUrls(await res.text()).forEach(u => keep.add(u));
+  }
+  if (!keep.size) return;   // 새 CSS를 아직 못 읽었으면 지우지 않는다
+  for (const r of stale) {
+    const res = await cache.match(r, { ignoreVary: true });
+    const urls = res ? parseUrls(await res.text()) : [];
+    for (const u of urls) if (!keep.has(u)) await cache.delete(u);
+    await cache.delete(r);
+  }
 }
 
 /* ---------- 작업 줄(한 번에 하나씩) ---------- */

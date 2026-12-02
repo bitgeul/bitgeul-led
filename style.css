@@ -153,6 +153,11 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bord
 .lbl { font-weight: 600; font-size: 14px; }
 .slider { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 10px; font-size: 13.5px; color: #d4d7dd; }
 .slider output { text-align: right; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.slider.weight-slider { grid-template-columns: 96px 1fr 64px; }
+.weight-scale { display: grid; grid-template-columns: 96px 1fr 64px; gap: 10px; margin-top: -8px; font-size: 11px; color: var(--muted); }
+.weight-scale span:nth-child(1) { grid-column: 2; grid-row: 1; justify-self: start; font-weight: 200; }
+.weight-scale span:nth-child(2) { grid-column: 2; grid-row: 1; justify-self: center; }
+.weight-scale span:nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; font-weight: 900; }
 .hint { color: var(--muted); font-size: 13px; margin: 0; }
 
 .swatches { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }

@@ -3,7 +3,7 @@
 // 앱 파일: 설치 시 미리 저장(precache), 이후 캐시 우선 + 백그라운드 갱신.
 // 페이지 이동: 네트워크 우선(4초 안에 응답 없으면 캐시) → 새 버전이 다음 실행에 반영.
 // Google Fonts: CSS·글꼴 파일 모두 캐시 우선(한 번 저장한 CSS와 그 안의 조각 주소가 어긋나지 않게).
-const VERSION = 'bitgeul-v1.2.0';
+const VERSION = 'bitgeul-v1.3.0';
 const APP_CACHE = VERSION + '-app';
 const FONT_CACHE = 'bitgeul-fonts-v1';
 

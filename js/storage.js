@@ -1,7 +1,7 @@
 // ===== storage.js — 기본값, 정규화, localStorage / IndexedDB 저장소 =====
 import { normalizeSeq } from './sequence.js';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 /* ---------- 메시지(보드) 설정 기본값 ----------
  * 칸 나누기: 첫째 칸(0번)의 설정은 예전처럼 맨 위 필드에 그대로 있고,
@@ -14,7 +14,8 @@ export const DEFAULTS = Object.freeze({
   countdownMin: 5, countdownSec: 0, countdownEnd: '시간 종료!',
 
   font: 'Black Han Sans',
-  bold: false, italic: false,
+  weight: 5,               // 글자 굵기 1(아주 얇게)..9(아주 굵게), 5 = 글꼴 본래 굵기. (예전 bold:true는 normalize에서 굵기로 바뀜)
+  italic: false,
   size: 80,                // 칸 높이 대비 %
   letterSpacing: 0,        // 글자 크기 대비 %
   lineHeight: 110,         // %
@@ -50,7 +51,7 @@ export const DEFAULTS = Object.freeze({
 
 /** 칸마다 따로 가지는 설정. 나머지(배경·LED·칸 나누기)는 보드 전체 공용. */
 export const ZONE_KEYS = Object.freeze(['mode', 'text', 'clockSeconds', 'clock24', 'clockDate', 'countdownMin', 'countdownSec', 'countdownEnd',
-  'font', 'bold', 'italic', 'size', 'letterSpacing', 'lineHeight', 'motion', 'speed', 'effect', 'effectStrength', 'effectSpeed',
+  'font', 'weight', 'italic', 'size', 'letterSpacing', 'lineHeight', 'motion', 'speed', 'effect', 'effectStrength', 'effectSpeed',
   'blink', 'blinkRate', 'anim', 'colorMode', 'color', 'gradA', 'gradB', 'gradC', 'gradStops', 'gradAngle', 'palette', 'colorSpeed',
   'outline', 'outlineColor', 'outlineWidth', 'shadow', 'shadowColor', 'shadowBlur', 'shadowOffset', 'particles', 'particleAmount']);
 const ZONE_SET = new Set(ZONE_KEYS);
@@ -79,7 +80,7 @@ const ENUMS = {
 };
 const RANGES = {
   countdownMin: [0, 999], countdownSec: [0, 59],
-  size: [20, 100], letterSpacing: [-10, 80], lineHeight: [70, 200],
+  weight: [1, 9], size: [20, 100], letterSpacing: [-10, 80], lineHeight: [70, 200],
   speed: [1, 10], effectStrength: [0, 100], effectSpeed: [0, 100], blinkRate: [0.5, 6],
   gradStops: [2, 3], gradAngle: [0, 360], colorSpeed: [0, 100], bgAngle: [0, 360],
   outlineWidth: [1, 30], shadowBlur: [0, 100], shadowOffset: [0, 30],
@@ -87,6 +88,19 @@ const RANGES = {
   ratio1: [15, 85], ratio2: [15, 85], dividerWidth: [1, 3],
 };
 const HEX = /^#[0-9a-f]{6}$/i;
+const INTS = new Set(['weight']);
+
+/* ---------- 예전 데이터 호환: bold(굵게 켬/끔) → weight(굵기 1~9) ----------
+ * v1.2까지는 '굵게'만 있었다. 켜면 글꼴의 굵은 굵기(fonts.js w[1])를 썼고, 굵은 굵기가 없는
+ * 글꼴은 브라우저가 가짜 굵게를 그렸다. 그때 모습에 가장 가까운 굵기로 옮긴다.
+ * (저장 항목·최근 사용·플레이리스트·공유 링크·내 기본값·칸 설정이 모두 normalize를 거친다) */
+const OLD_BOLD_LEVEL = { 'Noto Sans KR': 9, Orbitron: 9, 'Nanum Myeongjo': 9, system: 9, Dongle: 8, 'Nanum Gothic Coding': 8, Gaegu: 8 };
+export const BOLD_LEVEL = 7;
+function migrate(src, fontFallback = DEFAULTS.font) {
+  if (!src || typeof src !== 'object' || 'weight' in src || src.bold !== true) return src;
+  const font = typeof src.font === 'string' ? src.font : fontFallback;
+  return { ...src, weight: OLD_BOLD_LEVEL[font] || BOLD_LEVEL };
+}
 const SPECIAL = new Set(['anim', 'zones']);
 const SCALAR_KEYS = Object.keys(DEFAULTS).filter(k => !SPECIAL.has(k));
 
@@ -99,7 +113,7 @@ function normScalars(out, src, keys) {
     if (typeof def === 'boolean') { out[k] = !!v; continue; }
     if (typeof def === 'number') {
       const n = Number(v);
-      if (Number.isFinite(n)) { const [a, b] = RANGES[k] || [-1e9, 1e9]; out[k] = Math.min(b, Math.max(a, n)); }
+      if (Number.isFinite(n)) { const [a, b] = RANGES[k] || [-1e9, 1e9]; out[k] = Math.min(b, Math.max(a, INTS.has(k) ? Math.round(n) : n)); }
       continue;
     }
     if (typeof def === 'string') {
@@ -120,6 +134,7 @@ export function pickZone(s, base = DEFAULTS) {
 export function normalizeZone(src, base = DEFAULTS) {
   const z = pickZone(base);
   if (!src || typeof src !== 'object') return z;
+  src = migrate(src, base.font);
   normScalars(z, src, ZONE_KEYS.filter(k => k !== 'anim'));
   z.anim = normalizeSeq(src.anim);
   return z;
@@ -129,6 +144,7 @@ export function normalizeZone(src, base = DEFAULTS) {
 export function normalize(src) {
   const s = { ...DEFAULTS, zones: [] };
   if (!src || typeof src !== 'object') return s;
+  src = migrate(src);
   normScalars(s, src, SCALAR_KEYS);
   s.anim = normalizeSeq(src.anim);
   s.zones = Array.isArray(src.zones) ? src.zones.slice(0, 2).map(z => normalizeZone(z)) : [];
@@ -174,6 +190,7 @@ export const UD_KEYS = Object.freeze(Object.keys(DEFAULTS).filter(k => !NO_UD.ha
 export function cleanUserDefaults(src) {
   const out = {};
   if (!src || typeof src !== 'object') return out;
+  src = migrate(src);
   const n = normalize(src);
   for (const k of UD_KEYS) if (k in src && n[k] !== DEFAULTS[k]) out[k] = n[k];
   return out;

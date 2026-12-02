@@ -7,14 +7,14 @@ export const TEMPLATES = [
   {
     id: 'welcome2', name: '환영 + 이름', tag: '칸 나누기 · 위 고정 / 아래 흐름',
     s: { layout: 'tb', ratio1: 42, divider: true, dividerColor: '#ffb224', rows: 36, glow: 45,
-      text: 'WELCOME', font: 'Orbitron', bold: true, color: '#ffffff', motion: 'static', size: 88, letterSpacing: 8,
+      text: 'WELCOME', font: 'Orbitron', weight: 9, color: '#ffffff', motion: 'static', size: 88, letterSpacing: 8,
       zones: [{ text: '김빛글 님 환영합니다 ✈️', font: 'Jua', color: '#ffd400', motion: 'left', speed: 5, size: 86 }] },
   },
   {
     id: 'clockmsg', name: '시계 + 문구', tag: '칸 나누기 · 위 시계 / 아래 문구',
     s: { layout: 'tb', ratio1: 55, divider: true, dividerColor: '#2a2a2a', rows: 36, glow: 55,
-      mode: 'clock', clockSeconds: true, font: 'Orbitron', bold: true, color: '#00e5ff', motion: 'static', size: 86,
-      zones: [{ text: '오늘도 좋은 하루 보내세요 ☀️', font: 'Gowun Dodum', bold: true, color: '#ffb000', motion: 'left', speed: 4, size: 84 }] },
+      mode: 'clock', clockSeconds: true, font: 'Orbitron', weight: 9, color: '#00e5ff', motion: 'static', size: 86,
+      zones: [{ text: '오늘도 좋은 하루 보내세요 ☀️', font: 'Gowun Dodum', weight: 7, color: '#ffb000', motion: 'left', speed: 4, size: 84 }] },
   },
   {
     id: 'grad3', name: '졸업 축하 3칸', tag: '칸 나누기 · 내 애니메이션',
@@ -55,7 +55,7 @@ export const TEMPLATES = [
   },
   {
     id: 'airport', name: '공항 픽업', tag: '사각 점 · 스크롤',
-    s: { text: 'WELCOME ✈️ 환영합니다', font: 'Orbitron', bold: true, color: '#ffffff', motion: 'left', speed: 5,
+    s: { text: 'WELCOME ✈️ 환영합니다', font: 'Orbitron', weight: 9, color: '#ffffff', motion: 'left', speed: 5,
       dot: 'square', gap: 22, glow: 25, rows: 30 },
   },
   {
@@ -86,11 +86,11 @@ export const TEMPLATES = [
   },
   {
     id: 'thanks', name: '양보 감사', tag: '자동차 · 스크롤',
-    s: { text: '양보 감사합니다 🙏', font: 'Gowun Dodum', bold: true, color: '#00e5ff', motion: 'left', speed: 4, glow: 45 },
+    s: { text: '양보 감사합니다 🙏', font: 'Gowun Dodum', weight: 7, color: '#00e5ff', motion: 'left', speed: 4, glow: 45 },
   },
   {
     id: 'sos', name: '도와주세요', tag: '긴급 · 깜빡임',
-    s: { text: 'SOS 도와주세요', font: 'Noto Sans KR', bold: true, color: '#ff1a1a', motion: 'left', speed: 6,
+    s: { text: 'SOS 도와주세요', font: 'Noto Sans KR', weight: 9, color: '#ff1a1a', motion: 'left', speed: 6,
       blink: true, blinkRate: 3, glow: 60 },
   },
   {
@@ -100,7 +100,7 @@ export const TEMPLATES = [
   },
   {
     id: 'clock', name: '네온 시계', tag: '시계 모드',
-    s: { mode: 'clock', font: 'Orbitron', bold: true, color: '#00e5ff', motion: 'static', glow: 70, rows: 36, letterSpacing: 10,
+    s: { mode: 'clock', font: 'Orbitron', weight: 9, color: '#00e5ff', motion: 'static', glow: 70, rows: 36, letterSpacing: 10,
       clockSeconds: true },
   },
   {

@@ -1,5 +1,5 @@
 // ===== defaults.js — '내 기본값' 항목 묶음·이름·사람이 읽는 값 표시 =====
-import { fontLabel } from './fonts.js';
+import { fontLabel, weightName } from './fonts.js';
 
 /**
  * 설정 묶음(한 곳에서 정의). 편집 화면 고급 탭(font/anim/color/led)의
@@ -8,7 +8,7 @@ import { fontLabel } from './fonts.js';
  */
 export const DEFAULT_GROUPS = [
   { id: 'quick', name: '편집 기본', keys: ['text', 'motion', 'speed', 'color', 'bg', 'blink', 'size'] },
-  { id: 'font', name: '글꼴', keys: ['font', 'bold', 'italic', 'letterSpacing', 'lineHeight'] },
+  { id: 'font', name: '글꼴', keys: ['font', 'weight', 'italic', 'letterSpacing', 'lineHeight'] },
   { id: 'anim', name: '애니메이션', keys: ['motion', 'speed', 'effect', 'effectStrength', 'effectSpeed', 'blink', 'blinkRate', 'particles', 'particleAmount'] },
   { id: 'color', name: '색상·효과', keys: ['colorMode', 'color', 'gradA', 'gradB', 'gradC', 'gradStops', 'gradAngle', 'palette', 'colorSpeed',
     'bgMode', 'bg', 'bg2', 'bgAngle', 'outline', 'outlineColor', 'outlineWidth', 'shadow', 'shadowColor', 'shadowBlur', 'shadowOffset'] },
@@ -27,7 +27,7 @@ export const KEY_LABEL = {
   mode: '표시 모드', text: '문구',
   clockSeconds: '시계 초 표시', clock24: '시계 24시간', clockDate: '시계 날짜 표시',
   countdownMin: '타이머 분', countdownSec: '타이머 초', countdownEnd: '타이머 종료 문구',
-  font: '글꼴', bold: '굵게', italic: '기울임', size: '글자 크기', letterSpacing: '글자 간격', lineHeight: '줄 간격',
+  font: '글꼴', weight: '글자 굵기', italic: '기울임', size: '글자 크기', letterSpacing: '글자 간격', lineHeight: '줄 간격',
   motion: '움직임', speed: '속도', effect: '글자 효과', effectStrength: '효과 강도', effectSpeed: '효과 속도',
   blink: '깜빡임', blinkRate: '깜빡임 빠르기',
   colorMode: '글자 색 방식', color: '글자색', gradA: '첫째 색', gradB: '둘째 색', gradC: '셋째 색',
@@ -60,6 +60,7 @@ export function valueText(k, v) {
   if (ENUM_LABEL[k]) return ENUM_LABEL[k][v] ?? String(v);
   if (typeof v === 'boolean') return v ? '켬' : '끔';
   if (k === 'font') return fontLabel(v);
+  if (k === 'weight') return `${weightName(v)} ${v}/9`;
   if (isColorKey(k)) return String(v).toUpperCase();
   if (k === 'text' || k === 'countdownEnd') {
     const one = String(v).replace(/\s*\n\s*/g, ' ⏎ ').trim();
